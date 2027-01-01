@@ -119,7 +119,21 @@ input:invalid{border-color:#ed986f}
 #duration{font:13px var(--mono)}
 #duration:disabled{color:var(--accent);opacity:1}
 #timingHint{display:block;font-size:11px;color:var(--sub);margin-top:3px}
-#customText{width:100%}
+.lightTools{display:flex;align-items:center;gap:6px;margin-bottom:9px}
+.lightTools strong{font-size:13px;font-weight:550;margin-right:auto}
+.lightTools button{height:24px;font-size:11px;padding:0 9px;border-radius:6px;color:#ddd}
+.lightTools button[aria-pressed=true]{color:var(--accent);border-color:#975d3d;background:#36261e}
+#look .rangeGroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 15px}
+#look .rangeGroup .range{margin-top:0}
+#look .rangeGroup .label{gap:3px}
+@media(min-width:901px) and (max-height:700px){
+  #look .rangeGroup{gap:6px 14px}
+  .lightTools{margin-bottom:6px}
+  #wordBox{display:flex;align-items:center;gap:8px}
+  #wordBox label{white-space:nowrap;margin:0}
+  #word{min-width:0}
+}
+@media(max-width:390px){#look .rangeGroup{gap:8px}.label{font-size:12px}output{font-size:11px}}
 @media(min-width:901px) and (max-height:780px){
 header{height:56px}main{padding-block:12px}.editor{max-width:calc((100svh - 269px)*1.777778)}
 .panel{padding:14px}.tabs{margin-bottom:12px}.block+.block{margin-top:12px}.styles button{height:54px}.rule{margin:12px 0}
@@ -206,7 +220,14 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <div class="block"><div class="row label">Colour <output id="shade">White</output></div>
 <div class="colors" id="colors"></div></div>
 <div class="rule"></div>
+<div class="lightTools">
+<strong>Lighting</strong>
+<button type="button" id="neutral" title="Set brightness and intensity to 100%" aria-pressed="false">Original</button>
+<button type="button" id="bright" title="Lift shadows and brighten particles" aria-pressed="true">Bright</button>
+</div>
 <div class="rangeGroup">
+<label class="range" title="Recover shadow and midtone detail before thresholding"><span class="label">Brightness <output id="brightnessOut" for="brightness"></output></span><input id="brightness" aria-label="Brightness" type="range" min="40" max="250" value="115"></label>
+<label class="range" title="Control the strength of the visible characters"><span class="label">Intensity <output id="intensityOut" for="intensity"></output></span><input id="intensity" aria-label="Intensity" type="range" min="10" max="300" value="140"></label>
 <label class="range"><span class="label">Detail <output id="detailOut"></output></span><input id="detail" type="range" min="90" max="360" value="264"></label>
 <label class="range"><span class="label">Threshold <output id="thresholdOut"></output></span><input id="threshold" type="range" min="0" max="245" value="32"></label>
 <label class="range"><span class="label">Contrast <output id="contrastOut"></output></span><input id="contrast" type="range" min="30" max="240" value="128"></label>
@@ -333,15 +354,17 @@ function webgl(){
   shader(gl.FRAGMENT_SHADER,`#version 300 es
     precision highp float;
     uniform sampler2D atlas;
+    uniform float inkGain;
     in vec4 tint;
     in vec2 tile;
     out vec4 pixel;
     void main(){
-      float alpha=texture(atlas,(tile+gl_PointCoord)/8.0).a*tint.a;
+      float coverage=texture(atlas,(tile+gl_PointCoord)/8.0).a;
+      float alpha=min(1.0,coverage*inkGain)*tint.a;
       pixel=vec4(tint.rgb*alpha,alpha);
     }`);
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);const sizeLoc=gl.getUniformLocation(program,'size');
+  gl.useProgram(program);const sizeLoc=gl.getUniformLocation(program,'size'),inkLoc=gl.getUniformLocation(program,'inkGain');
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,pts.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,28,0);
   gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,16);
@@ -353,7 +376,7 @@ function webgl(){
   return {
     upload(){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);gl.generateMipmap(gl.TEXTURE_2D)},
     draw(size){
-      gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(sizeLoc,size);
+      gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(sizeLoc,size);gl.uniform1f(inkLoc,inkGain);
       gl.bufferSubData(gl.ARRAY_BUFFER,0,pts,0,n);
       gl.drawArrays(gl.POINTS,0,n/7);ctx.drawImage(layer,0,0);
     }
@@ -375,8 +398,28 @@ function setAlphabet(){
   });
   tiles.clear();gpu?.upload();paint=true;
 }
+// Split extra intensity between opacity and stroke coverage. Fully opaque highlights
+// still get brighter without enlarging the letters or adding light to empty cells.
+let inkGain=1,opacityGain=1,midExponent=1;
+function updateLight(){
+  const light=+$('brightness').value,amount=+$('intensity').value;
+  midExponent=100/light;
+  const next=Math.sqrt(Math.max(1,amount/100));
+  if(next!==inkGain)tiles.clear();
+  inkGain=next;opacityGain=(amount/100)/inkGain;
+  $('neutral').setAttribute('aria-pressed',String(light===100&&amount===100));
+  $('bright').setAttribute('aria-pressed',String(light===115&&amount===140));
+  for(const id of ['brightness','intensity'])$(id).setAttribute('aria-valuetext',$(id).value+'%');
+  paint=true;
+}
+function lightingPreset(brightness,intensity){
+  $('brightness').value=brightness;$('intensity').value=intensity;
+  rangeUI('brightness');rangeUI('intensity');updateLight();invalidate();
+}
+$('neutral').onclick=()=>lightingPreset(100,100);
+$('bright').onclick=()=>lightingPreset(115,140);
 function add(x,y,a,i,r,g,b){
-  pts[n++]=x;pts[n++]=y;pts[n++]=Math.min(1,a);pts[n++]=i;
+  pts[n++]=x;pts[n++]=y;pts[n++]=Math.min(1,a*opacityGain);pts[n++]=i;
   pts[n++]=r;pts[n++]=g;pts[n++]=b;
 }
 function render(size){
@@ -391,6 +434,11 @@ function render(size){
     if(!tile){
       tile=surface(s,s);const tc=tile.getContext('2d');
       tc.imageSmoothingQuality='high';tc.drawImage(atlas,id%8*64,Math.floor(id/8)*64,64,64,0,0,s,s);
+      if(inkGain>1){
+        tc.globalCompositeOperation='lighter';tc.globalAlpha=inkGain-1;
+        tc.drawImage(atlas,id%8*64,Math.floor(id/8)*64,64,64,0,0,s,s);
+        tc.globalAlpha=1;
+      }
       tc.globalCompositeOperation='source-in';tc.fillStyle='rgb('+[r,g,b].map(v=>Math.round(v*255/7)).join(',')+')';
       tc.fillRect(0,0,s,s);tiles.set(k,tile);
     }
@@ -429,6 +477,8 @@ function sample(){
     const j=i*4;
     let v=(.2126*pixels[j]+.7152*pixels[j+1]+.0722*pixels[j+2])/255;
     if(inv)v=1-v;
+    // Lift midtones before thresholding. Pure black and white stay anchored.
+    if(midExponent!==1)v=Math.pow(v,midExponent);
     v=clamp((v-.5)*contrast+.5);
     let tone=v>th?Math.pow((v-th)/(1-th),.78)*pixels[j+3]/255:0;
     if(tone<.005||rand[i*6]>Math.min(1,1.42*Math.pow(tone,.63)))tone=0;
@@ -510,7 +560,7 @@ function idle(t){
     const xx=640+x*1.46+Math.cos(b)*(25+19*rand[i+8200]);
     const yy=220+(y*Math.cos(angle)-z*Math.sin(angle))*.91+Math.sin(b)*26;
     const f=clamp(.48+depth*.48);
-    add(xx,yy,clamp(.13+.7*f+.18*rand[i+7000]),i%alphabet.length,1,.37+.48*f,.14+.57*f);
+    add(xx,yy,Math.pow(clamp(.13+.7*f+.18*rand[i+7000]),midExponent),i%alphabet.length,1,.37+.48*f,.14+.57*f);
   }
   render(11);
 }
@@ -924,7 +974,7 @@ $('push').onchange=()=>{automaticMotion=false;paint=true};
 $('reactive').onchange=()=>{resetLevels();paint=true};
 $('invert').onchange=invalidate;
 for(const id of ['font','caption','placement','fade'])$(id).oninput=()=>{wrap();paint=true};
-const units={detail:' cols',contrast:'%',threshold:'',zoom:'%',speed:'s',bass:'%',spark:'%',scatter:'%',size:' px',volume:'%'};
+const units={brightness:'%',intensity:'%',detail:' cols',contrast:'%',threshold:'',zoom:'%',speed:'s',bass:'%',spark:'%',scatter:'%',size:' px',volume:'%'};
 function rangeUI(id){
   const el=$(id);$(id+'Out').value=el.value+units[id];tint(el);
   if(id==='zoom')$('fit').textContent=hasSource()&&+el.value===fitZoom()?'Fill':'Fit';
@@ -935,7 +985,8 @@ for(const id of Object.keys(units)){
     rangeUI(id);
     if(id==='volume'&&gain)gain.gain.setTargetAtTime(+$('volume').value/100,audio.currentTime,.01);
     if(id==='size')wrap();
-    if(['detail','threshold','zoom','contrast'].includes(id))invalidate();
+    if(id==='brightness'||id==='intensity')updateLight();
+    if(['detail','threshold','zoom','contrast','brightness'].includes(id))invalidate();
     paint=true;
   };
 }
@@ -984,7 +1035,7 @@ for(const id of ['file','musicFile'])$(id).onchange=e=>{load(e.target.files[0],i
 window.addEventListener('dragover',e=>{e.preventDefault();if(!busy())$('stage').classList.add('dragging')});
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('stage').classList.remove('dragging')});
 window.addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('dragging');load(e.dataTransfer.files[0])});
-setAlphabet();defaultEffects();wrap();syncUI();clock(0);idle(0);
+updateLight();setAlphabet();defaultEffects();wrap();syncUI();clock(0);idle(0);
 if(!supported)message('Recording requires a browser with MediaRecorder and canvas capture.',true);
 requestAnimationFrame(frame);
 </script>
