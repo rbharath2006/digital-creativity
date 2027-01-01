@@ -1,16 +1,22 @@
-# Digital Creativity · Smile — Digits
+# Digital Creativity · Motion Studio
 
-Create a landscape portrait from thousands of animated zeroes and ones. The app runs in your browser and records the 1280 × 720 canvas with its caption and optional soundtrack.
+Turn photos and moving video into animated typography or particles in a 1280 × 720 landscape editor. Open `index.html` directly in a modern desktop browser or visit [Digital Creativity](https://digital-creativity.onrender.com/). No installation is required. The editor processes the selected files locally.
 
-## Start
+## Create a video
 
-Open `index.html` in a modern desktop browser or visit [Digital Creativity](https://digital-creativity.onrender.com/). No dependencies or build step are needed to run it locally. Photos, videos and music stay in your browser.
+1. Drop a video or photo onto the preview. Video opens in **Full motion**, which converts the changing frames for the duration of the clip. **Still portrait** selects a sharp frame for a different effect. For photos, enter a length in seconds, including decimals.
+2. Choose **Binary**, **ASCII**, **Name**, **Matrix** or **Dots** under **Style**. Name mode repeats the text you enter. Choose a preset colour, pick a custom colour, or use **Source** for the original hues.
+3. Adjust the detail, contrast and threshold. Rotate or drag the preview to reframe. **Fit** shows the whole source and **Fill** covers the stage. Double-click to toggle full screen.
+4. Keep the original video audio, select **No sound**, or upload a local track. A shorter track repeats and a longer one stops at the end of the timeline. Volume affects preview and export.
+5. In **Motion**, set the entrance and exit independently. Full motion starts without transitions so the first and last frames remain visible. Turn on **React to music** to adjust bass pulse, beat scatter and treble sparkle. The meter shows activity from the selected soundtrack.
+6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
+7. Select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
 
-- **Photo** — Enter a duration in seconds, including fractions such as 12.5. Nine seconds is the starting value. Longer loops give the portrait more time on screen.
-- **Video** — The app picks a clear still frame and locks the animation length to the video duration. It does not animate every source frame.
-- **Soundtrack** — Choose No sound, Video audio for a clip with sound, or Upload music to select a local track. Short tracks repeat. Longer tracks stop when the animation ends. The volume setting applies to preview and export.
-- **Framing** — Rotate, drag or use Fit to position the face. Adjust the sliders and edit the caption. Double-click the preview for full screen and press Esc to exit.
-- **Record one loop** — Keep the tab visible during recording. Click Cancel to discard a recording. The browser saves WebM or MP4 depending on codec support. Recording happens in real time, so the final duration may vary slightly. Long recordings need more memory.
+## Playback and export
+
+The source video clock drives frame sampling, transitions and captions. The original audio plays from the same media element. A separate music track is checked against that clock and corrected when it drifts. A Web Audio analyser drives the visual effects. The output bus supplies the recording with the selected soundtrack.
+
+The editor samples frames at the selected grid resolution and keeps the particle locations stable between frames. It uses WebGL 2 where available and falls back to Canvas 2D. Slow devices can skip frames during real-time conversion. Reduce Detail or disable music reactions if playback is uneven. Recording format depends on the browser's MediaRecorder support (WebM or MP4). Timing can vary by a few frames, and large exports use more memory.
 
 ## Deploy on Render
 
