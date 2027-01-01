@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smile — Digits</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f3f3ef;--dim:#a09fa4;--line:#313136;--accent:#d2f6ca;--mono:ui-monospace,Consolas,"Courier New",monospace}
+body{margin:0;background:#101012;color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{min-height:100vh;min-height:100svh;display:flex;gap:clamp(20px,2.6vw,52px);align-items:center;justify-content:center;padding:clamp(12px,2.2svh,32px) clamp(16px,2.5vw,50px)}
+figure{margin:0;min-width:0;flex:1 1 0;max-width:calc((100svh - 94px)*1.777778)}
+#stage{position:relative;background:black;aspect-ratio:16/9;outline:1px solid #2d2d31;overflow:hidden;border-radius:4px}
+#stage.over{outline:2px solid var(--accent)}
+canvas{width:100%;height:100%;display:block}
+.active canvas{touch-action:none;cursor:grab}
+.active canvas:active{cursor:grabbing}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:8% 15px 0;text-align:center;cursor:pointer;background:none;border:0;width:100%;height:100%;gap:10px}
+#empty strong{font:italic 29px/1.1 Georgia,serif;letter-spacing:-.85px}
+#empty span{font-size:13px;line-height:1.55;max-width:360px;color:#b0b0b5}
+#empty svg{width:25px;height:25px;margin-bottom:5px;color:var(--accent)}
+[hidden]{display:none!important}
+figcaption{height:30px;display:flex;align-items:flex-end;gap:14px;color:var(--dim);font:11px var(--mono);letter-spacing:.04em}
+.track{height:2px;background:var(--line);flex:1;align-self:flex-end;margin-bottom:6px}
+#fill{height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+aside{width:clamp(290px,24vw,354px);flex:none;max-width:100%}
+header,.row,.tools,.label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 0 24px}
+h1{margin:0;font:italic 46px/1 Georgia,"Times New Roman",serif;letter-spacing:-2px}
+h1 span{font:12px var(--mono);letter-spacing:.13em;text-transform:uppercase;vertical-align:middle;color:#c7c7c9}
+.mark{display:flex;gap:3px;color:var(--accent);font:13px/1 var(--mono);letter-spacing:.1em}
+.mark span:nth-child(2){opacity:.6;transform:translateY(-6px)}
+.mark span:last-child{opacity:.35;transform:translateY(4px)}
+button,textarea,input{font:inherit;color:inherit}
+button{height:42px;cursor:pointer;border:1px solid #37373c;border-radius:9px;background:#1c1c20;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:500;transition:background-color .15s}
+button:hover:enabled{background:#29292e}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#choose{flex:1;background:var(--ink);color:#141416;font-weight:600}
+#choose:hover{background:white}
+.icon{width:44px;flex:none}
+#fileName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px var(--mono);color:#b1b1b8;margin:9px 0 0}
+.tools{margin-top:14px}
+#replay{padding:0 13px;height:36px;font-size:13px}
+.switch{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px}
+#invert{appearance:none;width:32px;height:18px;background:#3b3b41;border-radius:14px;margin:0;padding:3px;cursor:pointer}
+#invert:before{content:"";display:block;background:white;width:12px;height:12px;border-radius:50%;transition:transform .15s}
+#invert:checked{background:var(--accent)}
+#invert:checked:before{transform:translateX(14px);background:#151715}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.adjust{border-block:1px solid var(--line);margin:22px 0 18px;padding:18px 0 12px;display:grid;gap:10px}
+.label{font-size:13px;font-weight:500}
+output{font:12px var(--mono);color:#c5c5ca}
+input[type=range]{display:block;appearance:none;height:21px;width:100%;margin:3px 0 0;background:transparent;cursor:pointer;--p:50%;--bar:linear-gradient(to right,#cccdd0 var(--p),#38383e var(--p))}
+input[type=range]::-webkit-slider-runnable-track{background:var(--bar);height:3px;border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#eee;box-shadow:0 0 0 2px #151518;margin-top:-5px}
+input[type=range]::-moz-range-track{background:var(--bar);height:3px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#eee}
+textarea{display:block;width:100%;margin:9px 0 18px;resize:vertical;border:1px solid #343439;border-radius:8px;background:#18181b;padding:11px 13px;font:italic 17px/1.35 Georgia,"Times New Roman",serif;min-height:70px}
+#record{width:100%;background:var(--accent);border:none;color:#142014;font-weight:600}
+#record:hover:enabled{background:#e1ffda}
+#record:disabled{background:#242429;color:#aaaab0;opacity:1}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor}
+#record.busy .dot{background:#ff7763}
+#status{font-size:12px;color:#aaaab0;margin:11px 0 0;min-height:18px;text-align:center}
+#status.error{color:#ffb49e}
+a{color:var(--accent)}
+
+#stage:fullscreen{display:grid;place-items:center;width:100vw;height:100vh;border-radius:0;background:black}
+#stage:fullscreen canvas{width:min(100vw,177.77778vh);height:auto;aspect-ratio:16/9}
+#fit{font-size:11px;height:18px;margin-right:auto;padding:0 6px;border-radius:5px;color:var(--accent)}
+#expand{height:24px;width:28px;background:none;border:0;color:#d1d1d4;align-self:flex-end;margin-bottom:-5px}
+#expand:hover{color:white;background:#333}
+#expand svg{width:16px;height:16px}
+#expand:disabled{opacity:.3}
+@media(min-width:801px) and (max-height:740px){
+header{margin-bottom:14px}h1{font-size:38px}.tools{margin-top:10px}
+.adjust{margin:14px 0;padding:10px 0 6px;gap:6px}
+textarea{min-height:58px;padding:8px 10px;margin:6px 0 12px;font-size:16px}
+#status{margin-top:8px}
+}
+@media(min-width:801px) and (max-height:625px){
+.adjust{grid-template-columns:1fr 1fr;gap:8px 18px}
+.adjust>div{min-width:0}
+#fileName{display:none}aside{width:304px}
+}
+@media(min-width:801px) and (max-height:510px){
+header{margin-bottom:7px}h1{font-size:29px}button{height:35px}
+.adjust{gap:4px 16px;margin:8px 0;padding:6px 0}
+textarea{margin:4px 0 8px;padding:5px 9px}
+}
+@media(max-width:800px){
+main{flex-direction:column;justify-content:flex-start;gap:22px;padding:20px 18px 32px}
+figure{width:100%;max-width:100%;flex:none}#empty{padding:8% 8px 0;gap:4px}#empty svg{display:none}#empty span{font-size:12px}
+aside{width:min(100%,560px)}
+header{margin:0 0 16px}
+h1{font-size:36px}
+#empty strong{font-size:24px}
+}
+</style>
+</head>
+<body>
+<main>
+<figure>
+<div id="stage">
+<canvas id="view" width="1280" height="720" aria-label="Animated portrait made of zeroes and ones"></canvas>
+<button id="empty">
+<svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+<strong>Drop a photo or video</strong>
+<span>A bright face on a dark background works best.</span>
+</button>
+</div>
+<figcaption><span id="clock">0.0s</span><div class="track"><div id="fill"></div></div>9.0s<button id="expand" aria-label="Full screen" title="Full screen · Esc to exit" disabled><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></figcaption>
+</figure>
+<aside>
+<header><h1>Smile <span>— Digits</span></h1><div class="mark" aria-hidden="true"><span>0</span><span>1</span><span>0</span></div></header>
+<input type="file" id="file" accept="image/*,video/*,.heic,.heif,.mov,.m4v,.webp" hidden>
+<fieldset id="controls">
+<div class="row">
+<button id="choose"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Choose photo/video</button>
+<button class="icon" id="rotate" aria-label="Rotate left 90 degrees" title="Rotate left 90°" disabled><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button>
+</div>
+<div id="fileName" hidden></div>
+<div class="tools">
+<button id="replay" disabled aria-label="Replay animation"><svg viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 3v5h5"/></svg>Replay</button>
+<label class="switch">Invert brightness <input id="invert" type="checkbox" role="switch"></label>
+</div>
+<div class="adjust">
+<div id="framing" hidden><div class="label"><label for="zoom">Framing</label><button id="fit" type="button" title="Fit the whole photo or fill the frame">Fit</button><output id="zoomOut" for="zoom"></output></div><input id="zoom" type="range" min="10" max="220" value="100"></div>
+<div><label class="label" for="detail">Detail <output id="detailOut"></output></label><input id="detail" type="range" min="110" max="360" value="264"></div>
+<div><label class="label" for="threshold">Threshold <output id="thresholdOut"></output></label><input id="threshold" type="range" min="0" max="245" value="32"></div>
+<div><label class="label" for="contrast">Contrast <output id="contrastOut"></output></label><input id="contrast" type="range" min="30" max="240" value="128"></div>
+</div>
+<label class="label" for="caption">Caption</label>
+<textarea id="caption" rows="2" maxlength="220" spellcheck="false">0s and 1s don’t usually smile back. This one does.</textarea>
+</fieldset>
+<button id="record" disabled><span class="dot"></span><span id="recText">Record one loop</span></button>
+<div id="status" role="status" aria-live="polite">Your files stay on this device.</div>
+</aside>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const W=1280,H=720,LOOP=9,MAX=26500,TAU=Math.PI*2;
+const canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
+function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+function smooth(x){x=clamp(x);return x*x*(3-2*x)}
+const sample=surface(W,H), sampler=sample.getContext('2d',{willReadFrequently:true});
+const grid=surface(150,180), gridCtx=grid.getContext('2d',{willReadFrequently:true});
+let source=null, rotation=0, panX=0, panY=0, dirty=false, loading=false, job=null;
+let origin=performance.now(), drag=null, downloadURL='', lastClock='', lastIdle=0;
+const supported=!!(canvas.captureStream && window.MediaRecorder);
+const unsupported='Recording is unavailable here. Try a recent version of Chrome, Edge or Safari.';
+function message(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
+function enable(){
+  $('controls').disabled=loading||!!job;
+  $('rotate').disabled=$('replay').disabled=!source;
+  $('expand').disabled=!source||loading;
+  $('expand').hidden=!document.fullscreenEnabled;
+  $('record').disabled=!source||!supported||loading||!!job;
+  $('empty').disabled=loading;
+}
+if(!supported)message(unsupported,true);
+
+// Two antialiased, transparent glyph tiles. No source-image pixels reach the stage.
+const atlas=surface(128,64), ink=atlas.getContext('2d');
+ink.fillStyle='#fff';ink.font='bold 62px "Courier New",monospace';
+ink.textAlign='center';ink.textBaseline='alphabetic';
+for(let i=0;i<2;i++){
+  const m=ink.measureText(String(i));
+  const shift=((m.actualBoundingBoxAscent||41)-(m.actualBoundingBoxDescent||1))/2;
+  ink.fillText(String(i),32+64*i,32+shift,41);
+}
+const points=new Float32Array(MAX*4);
+function gpuRenderer(){
+  const layer=surface(W,H);
+  const gl=layer.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:true});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function shader(type,code){
+    const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);gl.deleteShader(s);
+  }
+  shader(gl.VERTEX_SHADER,`#version 300 es
+    layout(location=0) in vec4 point;
+    uniform float size;
+    out vec2 shade;
+    void main(){
+      gl_Position=vec4(point.x/640.0-1.0,1.0-point.y/360.0,0.0,1.0);
+      gl_PointSize=size;
+      shade=point.zw;
+    }`);
+  shader(gl.FRAGMENT_SHADER,`#version 300 es
+    precision mediump float;
+    uniform sampler2D glyphs;
+    in vec2 shade;
+    out vec4 pixel;
+    void main(){
+      vec2 uv=vec2((gl_PointCoord.x+shade.y)*0.5,gl_PointCoord.y);
+      float a=texture(glyphs,uv).a*shade.x;
+      pixel=vec4(a);
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const sizeLoc=gl.getUniformLocation(program,'size');
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,points.byteLength,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  layer.addEventListener('webglcontextlost',()=>{gpu=null});
+  return (n,size)=>{
+    gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(sizeLoc,size);
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,points,0,n*4);
+    gl.drawArrays(gl.POINTS,0,n);
+    ctx.drawImage(layer,0,0);
+  };
+}
+let gpu=null;
+try{gpu=gpuRenderer()}catch(e){console.warn('Using canvas renderer',e)}
+const tiles=[surface(10,10),surface(10,10)];
+function render(n,size){
+  if(!n)return;
+  if(gpu){gpu(n,size);return}
+  const s=Math.round(size);
+  if(tiles[0].width!==s||!tiles.ready){
+    tiles.forEach((tile,i)=>{
+      tile.width=tile.height=s;
+      const g=tile.getContext('2d');g.imageSmoothingQuality='high';
+      g.drawImage(atlas,i*64,0,64,64,0,0,s,s);
+    });tiles.ready=true;
+  }
+  for(let i=0;i<n*4;i+=4){
+    ctx.globalAlpha=points[i+2];
+    ctx.drawImage(tiles[points[i+3]],Math.round(points[i]-s/2),Math.round(points[i+1]-s/2));
+  }
+  ctx.globalAlpha=1;
+}
+
+// Decode locally. Native image decoding applies the file's EXIF orientation.
+async function photo(file,url){
+  if(window.createImageBitmap){
+    try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch{}
+  }
+  const im=new Image();
+  await new Promise((ok,fail)=>{
+    im.onload=ok;im.onerror=()=>fail(Error('This image could not be decoded. Try JPEG, PNG or WebP.'));im.src=url;
+  });
+  return im;
+}
+function videoEvent(v,name,action){
+  return new Promise((ok,fail)=>{
+    const timer=setTimeout(bad,12000);
+    function clean(){clearTimeout(timer);v.removeEventListener(name,done);v.removeEventListener('error',bad)}
+    function done(){clean();ok()}
+    function bad(){clean();fail(Error('Video decoding failed. Try a short H.264 MP4 or WebM clip.'))}
+    v.addEventListener(name,done);v.addEventListener('error',bad);
+    try{action()}catch{bad()}
+  });
+}
+async function videoFrame(url){
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
+  try{
+    await videoEvent(v,'loadeddata',()=>{v.src=url;v.load()});
+    const w=v.videoWidth,h=v.videoHeight;
+    if(!w||!h)throw Error('No video frame found.');
+    const tiny=surface(112,112),g=tiny.getContext('2d',{willReadFrequently:true});
+    const best=surface(w,h),b=best.getContext('2d');
+    let duration=Number.isFinite(v.duration)?v.duration:0;
+    // Some phone and browser recordings omit the duration from the container.
+    if(!duration && v.duration===Infinity){
+      try{
+        await videoEvent(v,'seeked',()=>{v.currentTime=1e6});
+        duration=Number.isFinite(v.duration)?v.duration:(v.currentTime<1e6?v.currentTime:0);
+      }catch{duration=0}
+    }
+    let bestScore=-1;
+    for(const fraction of (duration>.2?[.15,.33,.5,.67,.85]:[0])){
+      const time=duration*fraction;
+      if(Math.abs(v.currentTime-time)>.01)await videoEvent(v,'seeked',()=>{v.currentTime=time});
+      g.drawImage(v,0,0,112,112);
+      const d=g.getImageData(0,0,112,112).data;
+      let sharp=0,exposure=0;
+      for(let y=12;y<100;y++)for(let x=16;x<96;x++){
+        const i=(y*112+x)*4+1, l=d[i];
+        sharp+=Math.abs(4*l-d[i-4]-d[i+4]-d[i-448]-d[i+448]);
+        exposure+=Math.min(l,255-l);
+      }
+      const score=sharp*(.2+Math.min(1,exposure/240000))+exposure*.03;
+      if(score>bestScore){bestScore=score;b.drawImage(v,0,0,w,h)}
+    }
+    return best;
+  }finally{v.removeAttribute('src');v.load()}
+}
+async function load(file){
+  if(!file||loading||job)return;
+  loading=true;enable();drag=null;
+  const movie=file.type.startsWith('video/')||/\.(webm|m4v|mov|mp4|ogv|mkv|avi|3gp)$/i.test(file.name);
+  message(movie?'Finding a clear frame…':'Reading photo…');
+  const url=URL.createObjectURL(file);
+  try{
+    const next=movie?await videoFrame(url):await photo(file,url);
+    if(!next.width||!next.height)throw Error('No usable image found.');
+    if(source&&source.close)source.close();
+    source=next;rotation=panX=panY=0;$('zoom').value=100;labels();
+    $('empty').hidden=true;$('stage').classList.add('active');
+    $('fileName').hidden=$('framing').hidden=false;$('fileName').textContent=file.name;
+    rebuild();replay();
+    if(!supported)message(unsupported,true);
+    else if(count)message('Drag the portrait to reframe it.');
+  }catch(e){message(e.message||'Unable to open file.',true)}
+  finally{URL.revokeObjectURL(url);loading=false;enable()}
+}
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+$('choose').onclick=$('empty').onclick=()=>$('file').click();
+window.addEventListener('dragover',e=>{e.preventDefault();if(!job&&!loading)$('stage').classList.add('over')});
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('stage').classList.remove('over')});
+window.addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('over');load(e.dataTransfer.files[0])});
+$('rotate').onclick=()=>{rotation=(rotation+3)%4;panX=panY=0;labels();dirty=true};
+canvas.onpointerdown=e=>{
+  if(!source||loading||job)return;
+  canvas.setPointerCapture(e.pointerId);drag=[e.pointerId,e.clientX,e.clientY,panX,panY];
+};
+canvas.onpointermove=e=>{
+  if(!drag||drag[0]!==e.pointerId||job||loading)return;
+  const scale=W/canvas.getBoundingClientRect().width;
+  panX=drag[3]+(e.clientX-drag[1])*scale;panY=drag[4]+(e.clientY-drag[2])*scale;dirty=true;
+};
+canvas.onlostpointercapture=()=>{drag=null};
+function fitZoom(){
+  if(!source)return 100;
+  const w=rotation%2?source.height:source.width,h=rotation%2?source.width:source.height;
+  return Math.max(10,Math.floor(100*Math.min(W/w,H/h)/Math.max(W/w,H/h)));
+}
+$('fit').onclick=()=>{
+  const fit=fitZoom();
+  $('zoom').value=+$('zoom').value===fit?100:fit;
+  panX=panY=0;labels();dirty=true;
+};
+function labels(){
+  $('fit').textContent=+$('zoom').value===fitZoom()?'Fill':'Fit';
+  for(const id of ['detail','contrast','threshold','zoom']){
+    const el=$(id);
+    el.style.setProperty('--p',100*(el.value-el.min)/(el.max-el.min)+'%');
+    $(id+'Out').value=el.value+({detail:' cols',contrast:'%',threshold:'',zoom:'%'}[id]);
+  }
+}
+labels();
+for(const id of ['detail','threshold','contrast','zoom','invert']){
+  $(id).oninput=()=>{labels();dirty=true};
+}
+function replay(){origin=performance.now()}
+$('replay').onclick=replay;
+async function fullscreen(){
+  if(!source||loading||!document.fullscreenEnabled)return;
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await $('stage').requestFullscreen();
+  }catch{message('Full screen is unavailable in this window.',true)}
+}
+$('expand').onclick=fullscreen;
+canvas.ondblclick=fullscreen;
+
+// A stable random field keeps existing digits in place when changing the tone curve.
+function hash(i){
+  i=Math.imul(i^(i>>>16),0x7feb352d);
+  i=Math.imul(i^(i>>>15),0x846ca68b);
+  return ((i^(i>>>16))>>>0)/4294967296;
+}
+let count=0, pitch=4.8, emptyWarning=false;
+const STRIDE=13, data=new Float32Array(MAX*STRIDE);
+function rebuild(){
+  dirty=false;
+  if(!source)return;
+  const cols=+$('detail').value,threshold=+$('threshold').value/255;
+  const contrast=+$('contrast').value/100, invert=$('invert').checked;
+  pitch=W/cols;
+  const rows=Math.round(H/(pitch*1.34)),sw=source.width,sh=source.height;
+  const rw=rotation%2?sh:sw,rh=rotation%2?sw:sh;
+  const scale=Math.max(W/rw,H/rh)*$('zoom').value/100;
+  const dx=Math.abs(rw*scale-W)/2,dy=Math.abs(rh*scale-H)/2;
+  panX=clamp(panX,-dx,dx);panY=clamp(panY,-dy,dy);
+  sampler.clearRect(0,0,W,H);sampler.save();
+  sampler.translate(W/2+panX,H/2+panY);sampler.rotate(rotation*Math.PI/2);
+  sampler.imageSmoothingQuality='high';
+  sampler.drawImage(source,-sw*scale/2,-sh*scale/2,sw*scale,sh*scale);
+  sampler.restore();
+  grid.width=cols;grid.height=rows;
+  gridCtx.imageSmoothingQuality='high';gridCtx.drawImage(sample,0,0,cols,rows);
+  const pixels=gridCtx.getImageData(0,0,cols,rows).data;
+  const tones=new Float32Array(rows*cols);
+  let eligible=0;
+  for(let j=0;j<tones.length;j++){
+    const k=4*j;
+    if(!pixels[k+3])continue;
+    let l=(.2126*pixels[k]+.7152*pixels[k+1]+.0722*pixels[k+2])/255;
+    if(invert)l=1-l;
+    l=clamp((l-.5)*contrast+.5);
+    if(l<=threshold)continue;
+    const u=(j%cols+.5)/cols,v=(Math.floor(j/cols)+.5)/rows;
+    const radius=Math.hypot((u-.53)*1.68,(v-.44)*1.66);
+    const edge=(1-smooth((radius-.60)/.58))*(1-smooth((v-.74)/.19));
+    const tone=Math.pow((l-threshold)/(1-threshold),.79)*edge*pixels[k+3]/255;
+    if(tone<.012||hash(j*31+1)>Math.min(1,1.42*Math.pow(tone,.63)))continue;
+    tones[j]=tone;eligible++;
+  }
+  // Uniformly subsample a very bright/high-detail grid without clipping its last rows.
+  let remaining=eligible;count=0;
+  for(let j=0;j<tones.length&&count<MAX;j++){
+    const tone=tones[j];if(!tone)continue;
+    const seed=j*31, chance=(MAX-count)/remaining--;
+    if(hash(seed+2)>chance)continue;
+    const u=(j%cols+.5)/cols,v=(Math.floor(j/cols)+.5)/rows;
+    const left=1-u, p=count++*STRIDE;
+    data[p]=u*W;data[p+1]=v*H;
+    data[p+2]=Math.min(1,1.12*Math.pow(tone,.83));
+    data[p+3]=hash(seed+3)>.5?1:0;
+    data[p+4]=hash(seed+4)*TAU;
+    data[p+5]=1.42+1.46*left+.62*hash(seed+5); // arrival time
+    data[p+6]=6+1.24*u+.39*hash(seed+6); // left releases first
+    data[p+7]=(hash(seed+7)-.5)*H*.87;
+    data[p+8]=W*(hash(seed+8)*.84-.32);
+    data[p+9]=W*(.5+.89*hash(seed+9));
+    const fringe=smooth((.43-u)/.31);
+    data[p+10]=hash(seed+10)<fringe*.83?fringe*(.2+.8*hash(seed+11)):0;
+    data[p+11]=hash(seed+12)*9;
+    data[p+12]=.68+hash(seed+13)*.85;
+  }
+  if(!count){message('No visible digits. Lower Threshold or invert brightness.',true);emptyWarning=true}
+  else if(emptyWarning){message(supported?'Drag the portrait to reframe it.':unsupported,!supported);emptyWarning=false}
+}
+let captionLines=[],fontSize=35;
+function wrap(){
+  const text=$('caption').value.trim();
+  captionLines=[];
+  if(!text)return;
+  for(fontSize=35;fontSize>=19;fontSize-=2){
+    ctx.font='italic '+fontSize+'px Georgia,"Times New Roman",serif';
+    const lines=[];
+    for(const para of text.split(/\n+/)){
+      let row='';
+      for(let word of para.trim().split(/\s+/)){
+        if(row&&ctx.measureText(row+' '+word).width>W*.88){lines.push(row);row=''}
+        if(ctx.measureText(word).width>W*.88){
+          for(const ch of word){
+            if(ctx.measureText(row+ch).width>W*.88){lines.push(row);row=''}
+            row+=ch;
+          }
+        }else row+=(row?' ':'')+word;
+      }
+      if(row)lines.push(row);
+    }
+    captionLines=lines;
+    if(lines.length*fontSize*1.25<=120||fontSize===19)break;
+  }
+}
+$('caption').oninput=wrap;wrap();
+function caption(t){
+  const a=smooth((t-3.36)/.78)*(1-smooth((t-6)/.62));
+  if(!a||!captionLines.length)return;
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle='white';ctx.textAlign='center';
+  ctx.font='italic '+fontSize+'px Georgia,"Times New Roman",serif';
+  ctx.textBaseline='middle';ctx.shadowColor='#000';ctx.shadowBlur=12;
+  let gap=Math.min(fontSize*1.27,(H-86)/captionLines.length);
+  const mid=Math.min(H*.916,H-35-(captionLines.length-1)*gap/2);
+  captionLines.forEach((s,i)=>ctx.fillText(s,W/2,mid+(i-(captionLines.length-1)/2)*gap+7*(1-a),W*.88));
+  ctx.restore();
+}
+function black(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)}
+function draw(t){
+  black();
+  const zoom=1+.089*smooth((t-2.95)/3.92);
+  const fadeIn=smooth(t/.72),fadeOut=1-smooth((t-8.15)/.85);
+  let n=0;
+  for(let p=0;p<count*STRIDE;p+=STRIDE){
+    let x=data[p],y=data[p+1],a=data[p+2],bit=data[p+3];
+    const phase=data[p+4],arrive=data[p+5],release=data[p+6],dust=data[p+10];
+    if(t<arrive){
+      const delay=Math.max(0,arrive-2.18);
+      const u=clamp((t-delay)/(arrive-delay)), away=1-smooth(u);
+      const ripple=t*data[p+12]*3.6+phase;
+      x+=(data[p+8]-x)*away+(85*Math.sin(ripple)+38*Math.cos(y*.012+t*3))*away;
+      y+=(data[p+7]+79*Math.cos(ripple*1.3)+44*Math.sin(x*.013+t*2))*away;
+      a*=fadeIn*(1-.77*away);
+    }else if(t>release){
+      const d=clamp((t-release)/(LOOP-release)),f=d*d*(2-d);
+      const wave=phase+t*3.5*data[p+12];
+      x-=data[p+9]*f+(65*Math.cos(wave)+46*Math.sin(y*.018+t))*d;
+      y+=(data[p+7]*.82+88*Math.sin(wave)+46*Math.sin(x*.02+t*4))*f;
+      a*=(1-smooth((d-.12)/.88))*fadeOut;
+    }
+    if(dust){
+      const breeze=phase+t*1.34;
+      x-=dust*(98+78*Math.sin(breeze));y+=dust*64*Math.cos(breeze*1.4);
+      a*=1-dust*.61;
+    }
+    x=(x-W/2)*zoom+W/2;y=(y-H*.43)*zoom+H*.43;
+    if(x<-10||x>W+10||y<-10||y>H+10||a<.008)continue;
+    const flip=(Math.min(6,Math.max(3.5,t))-3.5)*data[p+12];
+    bit^=(Math.floor(flip+data[p+11])%9===0)?1:0;
+    points[n++]=x;points[n++]=y;points[n++]=a;points[n++]=bit;
+  }
+  render(n/4,pitch*1.77*zoom);
+  caption(t);
+  $('fill').style.transform='scaleX('+t/LOOP+')';
+  const clock=t.toFixed(1)+'s';
+  if(clock!==lastClock){
+    $('clock').textContent=clock;lastClock=clock;
+    if(job)$('recText').textContent='Recording '+clock+' / 9.0s';
+  }
+}
+function idle(t){
+  black();ctx.font='17px monospace';ctx.textAlign='center';ctx.fillStyle='white';
+  for(let i=0;i<450;i++){
+    const x=hash(i*5+1),r=hash(i*5+2),wave=x*7+t*.58;
+    ctx.globalAlpha=Math.sin(x*Math.PI)**2*(.09+.46*r*r);
+    ctx.fillText(hash(i*5+3)>.5?'1':'0',x*W,H*.25+27*Math.sin(wave)+(r-.5)*83+15*Math.cos(2*wave+i));
+  }
+  ctx.globalAlpha=1;
+}
+function frame(now){
+  if(dirty)rebuild();
+  if(source){
+    const elapsed=Math.max(0,(now-origin)/1000);
+    if(job&&elapsed>=LOOP)finish(job);
+    else draw(job?elapsed:elapsed%LOOP);
+  }else if(now-lastIdle>42){idle(now/1000);lastIdle=now}
+  requestAnimationFrame(frame);
+}
+
+// The only recorded surface is the 1280 × 720 stage, including its caption.
+function cleanup(j){
+  clearTimeout(j.timer);
+  j.stream.getTracks().forEach(track=>track.stop());
+  if(job!==j)return;
+  job=null;$('recText').textContent='Record one loop';$('record').classList.remove('busy');enable();
+}
+function finish(j){
+  if(j!==job||j.stopped)return;
+  j.stopped=true;draw(LOOP);
+  if(j.rec.state!=='inactive')j.rec.stop();
+}
+function save(j){
+  cleanup(j);
+  if(j.error||!j.parts.length){message(j.error||'No frames were saved. Try another browser.',true);return}
+  const type=j.rec.mimeType||j.parts[0].type||'video/webm';
+  const blob=new Blob(j.parts,{type});
+  if(downloadURL)URL.revokeObjectURL(downloadURL);
+  downloadURL=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=downloadURL;a.download='smile-digits.'+(/mp4/i.test(type)?'mp4':'webm');
+  a.textContent='Download again';message('Loop saved. ');$('status').append(a);a.click();
+}
+$('record').onclick=()=>{
+  if(!source||job||loading)return;
+  if(!supported){message(unsupported,true);return}
+  if(dirty)rebuild();
+  if(!count){message('Lower Threshold to show some digits before recording.',true);return}
+  let stream;
+  try{
+    drag=null;draw(0);stream=canvas.captureStream(60);
+    const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4;codecs=avc1.42E020','video/mp4',''];
+    for(const type of types){
+      if(type&&MediaRecorder.isTypeSupported&&!MediaRecorder.isTypeSupported(type))continue;
+      try{
+        const options={videoBitsPerSecond:12000000};if(type)options.mimeType=type;
+        const rec=new MediaRecorder(stream,options);
+        const j={rec,stream,parts:[],stopped:false};
+        rec.ondataavailable=e=>{if(e.data.size)j.parts.push(e.data)};
+        rec.onstop=()=>{if(job===j)save(j)};
+        rec.onerror=()=>{if(job===j){j.error='Recording failed. Try another browser.';finish(j);cleanup(j);message(j.error,true)}};
+        rec.start();job=j;break;
+      }catch{}
+    }
+    if(!job)throw Error(unsupported);
+    origin=performance.now();enable();$('record').classList.add('busy');
+    message('Keep this tab visible for nine seconds.');
+    const j=job;j.timer=setTimeout(()=>finish(j),LOOP*1000);
+    draw(0);
+  }catch(e){
+    if(stream)stream.getTracks().forEach(track=>track.stop());
+    if(job)cleanup(job);
+    message(unsupported,true);
+  }
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&job&&!job.stopped){
+    job.error='Recording interrupted. Keep this tab visible and try again.';finish(job);
+  }
+});
+enable();idle(0);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+
