@@ -12,6 +12,20 @@ Turn photos and moving video into animated typography or particles in a 1280 × 
 6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
 7. Select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
 
+## Remove the background
+
+Open **Cutout** and switch on **Remove background** to isolate the people in a photo, a still frame or a moving clip. The switch starts off. A clear head-and-shoulders view works best. Use Rotate if the person appears sideways.
+
+- **Keep fine detail** expands the edge slightly to recover hair. Reduce it if you see a halo. **Edge softness** smooths the boundary and **Reset edges** restores both defaults.
+- Choose **Black**, **Colour** or **Image**. For Image, select **Choose background image** and open a local JPEG, PNG or WebP. The image fills the landscape frame. Increase **Dim background** for better contrast. The replacement appears in the preview and recording.
+- Use **Style** to adjust brightness or lower the threshold if dark clothing or hair needs more visible digits.
+
+The editor runs the embedded MediaPipe Selfie Segmentation landscape model locally using WebAssembly SIMD. No network connection, separate runtime installation or model download is needed. The model processes each sampled video frame, smoothing stable areas between frames. The audio clock and export length stay tied to the source. On slower devices, try reducing Detail.
+
+The model keeps all detected people. Small or distant people, motion blur, flyaway hair and objects crossing a face can produce imperfect edges. If no person is found, the background alone may be visible. Turn off removal to restore the whole source.
+
+The unmodified landscape model is from [MediaPipe Selfie Segmentation 0.1.1675465747](https://www.npmjs.com/package/@mediapipe/selfie_segmentation/v/0.1.1675465747). Its Apache 2.0 license is included in the HTML file.
+
 ## Playback and export
 
 The source video clock drives frame sampling, transitions and captions. The original audio plays from the same media element. A separate music track is checked against that clock and corrected when it drifts. A Web Audio analyser drives the visual effects. The output bus supplies the recording with the selected soundtrack.
