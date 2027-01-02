@@ -12,6 +12,28 @@ Turn photos and moving video into animated typography or particles in a local mu
 6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
 7. Choose a frame shape and resolution in the header. Select an export mode below the soundtrack, then press **Export video**. Keep the tab visible until the download is ready.
 
+## Phase 4 creative editing
+
+### Project looks
+
+Open **Style** and choose Silver, Aurora, Ember, Terminal, Halftone or Spectrum. Each look changes the particle style, lighting, colour and glow for the whole project. You can adjust the controls afterwards. The label changes to **Custom** when the settings no longer match a preset. Looks preserve detail, framing, clip timing, cutout, captions and sound.
+
+### Camera keyframes for photos and video
+
+1. Select a clip, then open **Motion** and choose **Camera**. Use the clip slider to find your starting frame and press **Add keyframe**.
+2. Move forward and change Zoom, Horizontal position, Vertical position or Opacity. The editor adds a keyframe at the new position automatically. For a simple push-in, try 100% zoom at the start and 135% at the end. Turn off **Slow zoom** under **Scene** if you want only your own camera movement.
+3. Choose **Ease in and out**, **Linear** or **Hold**. Use the diamonds or arrows to select a keyframe. Adjust a slider to edit it, delete the selected keyframe or use **Clear keys** to start over on this clip.
+
+The camera moves the particle subject. Captions and the replacement background stay fixed. Keys follow their clip, scale with its length and split with the clip. Each clip can have up to 500 keys. Save a project to keep looks and keys. Older projects open with no camera keys.
+
+### Undo and redo
+
+Use **Undo** or **Ctrl+Z** and **Redo** or **Ctrl+Shift+Z**. **Ctrl+Y** also works. On a Mac, use Command instead of Ctrl. Text and number inputs keep their own editing shortcuts. The editor remembers up to 30 changes in this session, with a smaller history for very large edits. Opening a project or starting a new sequence clears the history. Changing the playhead alone does not count as an edit.
+
+### PNG snapshots
+
+Choose the export resolution, move to a frame and click **PNG** beside the playback slider. Playback pauses at that frame. The editor downloads the rendered image with the current look, camera, effects and caption at full detail. Both photos and video frames are supported. The file name includes dimensions and project time in milliseconds.
+
 ## Edit a sequence
 
 Select multiple photos and videos together, or use **+ Add clips** to append more. **Replace** changes the selected clip when you choose one file. The preview, time ruler and export all use one continuous timeline.

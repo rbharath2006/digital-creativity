@@ -263,6 +263,37 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 .exportOptions input{margin:0;accent-color:var(--accent)}
 #previewNote{font:11px var(--mono);margin-left:auto}
 @media(max-width:380px){.exportOptions label{flex-wrap:wrap}}
+.editHistory{display:flex;align-items:center;gap:4px;margin-left:auto}
+.editHistory button,#snapshot{height:30px;min-width:30px;gap:5px;padding:0 8px;font-size:12px}
+.editHistory svg,#snapshot svg,.cameraActions svg{width:15px;height:15px}
+.source #mode{margin-left:0}
+@media(min-width:901px) and (max-height:800px){#lookGrid button{height:40px}#looks{margin-bottom:10px}.editor{align-self:start}#stage{width:min(100%,calc(max(260px,100svh - 322px) * var(--aspect,1.77778)))}}
+#looks{margin:0 0 14px}
+#lookGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+#lookGrid button{position:relative;overflow:hidden;border-color:#34353d;padding:0;height:48px;display:grid;gap:1px;place-content:center;font:500 11px system-ui;color:#efeff5;background:linear-gradient(115deg,color-mix(in srgb,var(--a) 13%,#101115),color-mix(in srgb,var(--b) 8%,#101115))}
+#lookGrid button:hover{border-color:var(--a);filter:brightness(1.16)}
+#lookGrid button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#lookGrid b{font:700 14px var(--mono);letter-spacing:1px;background:linear-gradient(110deg,var(--a),var(--b));background-clip:text;color:transparent}
+#lookReadout{font-size:11px;color:var(--sub)}
+.motionTabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.motionTabs button{font-size:11px;padding:0 1px}
+.cameraActions{display:grid;grid-template-columns:32px 1fr 32px 32px;gap:5px;margin-top:6px}
+.cameraActions button,.cameraFooter button,.cameraFooter select{height:32px;font-size:12px;padding:0 6px}
+#addKey{background:#39291e;color:var(--accent);border-color:#835738}
+.cameraFooter{margin-top:15px}
+.cameraFooter select{flex:1;min-width:0}
+.keybar{position:relative;margin:12px 5px 6px;height:39px}
+#keyTicks{position:absolute;top:0;width:100%;height:18px;border-bottom:1px solid #484951;background:repeating-linear-gradient(90deg,#303037 0 1px,transparent 1px 10%)}
+#keyTicks button{position:absolute;top:0;min-width:0;height:18px;width:14px;padding:0;background:transparent;transform:translateX(-50%);border:0}
+#keyTicks button:before{content:"";height:9px;width:9px;transform:rotate(45deg);background:#a09aa9;border:1px solid #18181e}
+#keyTicks button[aria-pressed=true]:before{background:var(--accent);outline:1px solid var(--accent)}
+#keyNeedle{position:absolute;top:1px;height:20px;background:#ffbb93;width:1px;pointer-events:none}
+#keySeek{position:absolute;bottom:0;left:-5px;width:calc(100% + 10px)}
+#cameraTime{margin-left:auto;font:11px var(--mono);color:var(--accent)}
+@media(max-width:1100px){.editHistory span{display:none}}
+@media(max-width:625px){.source>.editHistory{gap:2px}.source>svg,#snapshot span{display:none}.editHistory button,#snapshot{padding:0 5px;min-width:26px}.source #mode{max-width:87px}.source #swap{font-size:0;padding:0 5px;gap:0}.source{gap:4px}#timeline{overflow:hidden}}
+@media(max-width:390px){.source #mode{max-width:65px}.motionTabs button{font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -279,6 +310,10 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <div class="source row">
 <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>
 <span id="name">Preview</span>
+<div class="editHistory" role="group" aria-label="Edit history">
+<button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3"/></svg><span>Undo</span></button>
+<button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 4 6 6-6 6m6-6H10a6 6 0 0 0-6 6v3"/></svg><span>Redo</span></button>
+</div>
 <select id="mode" class="push" aria-label="Video mode" hidden><option value="motion">Full motion</option><option value="still">Still portrait</option></select>
 <button id="rotate" class="icon" title="Rotate left" aria-label="Rotate left" hidden><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button>
 <button id="swap" class="push" aria-label="Replace media" hidden><svg viewBox="0 0 24 24"><path d="M4 9h16l-4-4M20 15H4l4 4"/></svg>Replace</button>
@@ -291,6 +326,7 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <button id="play" class="light" title="Play" aria-label="Play" disabled>▶</button>
 <button id="replay" class="icon" aria-label="Replay" title="Replay" disabled><svg viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 3v5h5"/></svg></button>
 <span id="time">0:00.0</span><input id="seek" aria-label="Timeline" type="range" min="0" max="9" step="any" value="0" disabled><span id="total">0:09.0</span>
+<button id="snapshot" title="Save current frame at export resolution" aria-label="Save PNG snapshot" disabled><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>PNG</span></button>
 <button id="expand" class="icon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6M3 15v6h6m6 0h6v-6M21 3v6"/></svg></button>
 </div>
 <fieldset id="audioBar">
@@ -314,6 +350,7 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <fieldset id="controls" class="panel">
 <div class="tabs"><button data-tab="look" aria-pressed="true">Style</button><button data-tab="effects" aria-pressed="false">Effects</button><button data-tab="cutout" aria-pressed="false">Cutout</button><button data-tab="motion" aria-pressed="false">Motion</button><button data-tab="type" aria-pressed="false">Caption</button></div>
 <section id="look">
+<div id="looks"><div class="row label"><strong>Project looks</strong><span id="lookReadout" class="push">Custom</span></div><div id="lookGrid" role="group" aria-label="One-click looks"></div></div>
 <div class="block">
 <div class="row label">Particles</div>
 <div class="styles">
@@ -396,6 +433,7 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <section id="motion" hidden>
 <div class="motionTabs" role="group" aria-label="Motion controls">
 <button data-panel="transitions" aria-pressed="true">Scene</button>
+<button data-panel="camera" aria-pressed="false">Camera</button>
 <button data-panel="morphPanel" aria-pressed="false">Morph</button>
 <button data-panel="rhythm" aria-pressed="false">Beat</button>
 <button data-panel="touch" aria-pressed="false">Touch</button>
@@ -412,6 +450,29 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <div class="rule"></div>
 <p class="tip">Try Rise for the entrance and Disintegrate for the exit. Short clips automatically leave room for the main scene.</p>
 </section>
+<section id="camera" hidden>
+<fieldset id="cameraTools" disabled>
+<div class="row label"><strong>Camera keyframes</strong><output id="cameraTime"></output></div>
+<div class="keybar" id="keybar" aria-label="Keyframes for this clip">
+<div id="keyTicks"></div><span id="keyNeedle"></span>
+<input id="keySeek" type="range" aria-label="Clip position" min="0" max="1" step="any" value="0">
+</div>
+<div class="cameraActions">
+<button id="prevKey" title="Previous keyframe" aria-label="Previous keyframe">&#9664;</button>
+<button id="addKey">Add keyframe</button>
+<button id="nextKey" title="Next keyframe" aria-label="Next keyframe">&#9654;</button>
+<button id="removeKey" title="Delete selected keyframe" aria-label="Delete keyframe"><svg viewBox="0 0 24 24"><path d="M4 6h16m-11 0V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+</div>
+<div class="rule"></div>
+<label class="range block"><span class="label">Zoom<output id="camScaleOut"></output></span><input id="camScale" type="range" min="50" max="225" value="100"></label>
+<label class="range block"><span class="label">Horizontal position<output id="camXOut"></output></span><input id="camX" type="range" min="-75" max="75" value="0"></label>
+<label class="range block"><span class="label">Vertical position<output id="camYOut"></output></span><input id="camY" type="range" min="-75" max="75" value="0"></label>
+<label class="range block"><span class="label">Opacity<output id="camAlphaOut"></output></span><input id="camAlpha" type="range" min="0" max="100" value="100"></label>
+<div class="cameraFooter row"><select aria-label="Camera interpolation" id="curve"><option value="smooth">Ease in and out</option><option value="linear">Linear</option><option value="hold">Hold</option></select><button id="clearKeys">Clear keys</button></div>
+</fieldset>
+<p class="tip" id="cameraHelp">Choose a clip, then move its playhead and adjust a slider to add a keyframe. Add another to animate the camera.</p>
+</section>
+
 <section id="morphPanel" hidden>
 <div class="fxHeading">Particle morph</div>
 <p class="tip">Choose a second photo or video. The first file sets the timeline and soundtrack. Shorter target videos repeat muted.</p>
@@ -797,6 +858,7 @@ function tint(el){
 }
 function invalidate(){dirty=paint=true}
 function enable(){
+  historyUI();
   const ready=hasSource(),lock=busy()||switching;
   $('addTarget').disabled=!ready||lock;
   for(const id of ['timeline','exportMode','autoPreview','resolution','controls','audioBar','swap','mode','rotate'])$(id).disabled=lock;
@@ -819,7 +881,7 @@ function syncUI(){
   $('timingHint').textContent=video?'Trim and speed in timeline':'Adjustable duration';
   $('total').textContent=fmt(lengthSec);$('seek').max=lengthSec;
   $('mode').hidden=!video;$('rotate').hidden=$('swap').hidden=!hasSource();
-  $('rotate').style.marginLeft=video?'0':'auto';$('swap').style.marginLeft='0';
+  $('rotate').style.marginLeft=$('swap').style.marginLeft='0';
   const sound=$('sound').value;
   const title=wantsMusic()?music.name:sound==='video'?'Original video':'No track selected';
   $('trackName').textContent=title;$('trackName').title=title;
@@ -1190,13 +1252,13 @@ function changeCutout(){
   }
 }
 $('isolate').onchange=changeCutout;
-function drawScene(zoom,amount,mix){
+function drawScene(zoom,amount,mix,dx,dy){
   if(scene==='black'||(scene==='photo'&&!hasSceneImage))return;
   ctx.save();ctx.globalAlpha=1-$('dim').value/100;
   if(scene==='photo')ctx.drawImage(backdrop,0,0);
   else{ctx.fillStyle=$('bgInk').value;ctx.fillRect(0,0,W,H)}
   // Black behind the subject keeps light digits legible on bright scenes.
-  const x=(1-zoom)*W/2,y=(1-zoom)*H/2;
+  const x=(1-zoom)*W/2+dx,y=(1-zoom)*H/2+dy;
   ctx.globalAlpha=amount*(1-mix);ctx.drawImage(primary.matte,x,y,W*zoom,H*zoom);
   if(mix){ctx.globalAlpha=amount*mix;ctx.drawImage(secondary.matte,x,y,W*zoom,H*zoom)}
   ctx.restore();
@@ -1220,7 +1282,7 @@ async function loadScene(file){
   try{
     source=await openPhoto(file);
     backgroundImage?.close?.();backgroundFile=file;backgroundImage=source;source=null;paintBackdrop();
-    hasSceneImage=true;$('sceneName').textContent=file.name;paint=true;
+    hasSceneImage=true;$('sceneName').textContent=file.name;paint=true;takeEdit();
   }catch{$('sceneName').textContent='Cannot open this image. Try a JPEG, PNG or WebP.'}
   finally{source?.close?.();readingScene=false;$('pickScene').disabled=false;enable()}
 }
@@ -1584,7 +1646,7 @@ async function loadTarget(file){
     const media=movie?await openMedia(file,'video'):await openPhoto(file);
     releaseTarget();
     installTarget(file,media,movie);
-    $('morphOn').checked=true;syncMorphControls();loading=false;enable();
+    $('morphOn').checked=true;syncMorphControls();loading=false;enable();takeEdit();
     message('Target ready. The timeline controls timing and sound.');
     await start(0);
   }catch(e){message(e.message||'Could not open the morph target.',true)}
@@ -1674,8 +1736,10 @@ function draw(sec){
   const shine=level*energy.high*$('spark').value*.022;
   const wave=level&&(look==='wave'||look==='all')&&energy.age<.8;
   const waveFront=energy.age*1020,tint=(look==='tint'||look==='all')?hit*.9:0;
-  const zoom=1+($('push').checked ? .085*smooth(local/duration) : 0)+pulse+(kind==='punch'?amount*.24:0);
-  if($('isolate').checked)drawScene(zoom,effect==='none'?1:smooth((progress-.55)/.45),mix);
+  const camera=cameraAt(selected,clamp(local/duration));
+  const dxCamera=camera.X*W/100,dyCamera=camera.Y*H/100,opacity=camera.Alpha/100;
+  const zoom=camera.Scale/100*(1+($('push').checked ? .085*smooth(local/duration) : 0)+pulse+(kind==='punch'?amount*.24:0));
+  if($('isolate').checked)drawScene(zoom,opacity*(effect==='none'?1:smooth((progress-.55)/.45)),mix,dxCamera,dyCamera);
   const color=parseInt(inkColor.slice(1),16),cr=(color>>16)/255,cg=(color>>8&255)/255,cb=(color&255)/255;
   const original=palette==='Source',matrix=style==='matrix',word=style==='word',ascii=style==='ascii';
   const gradient=$('gradient').checked,axis=$('rampDir').value,flow=$('flow').checked;
@@ -1758,7 +1822,7 @@ function draw(sec){
       const gain=clamp(1-Math.abs(dist-waveFront)/105)**2;
       const kick=1+gain*48*bass/dist;x*=kick;y*=kick;a*=1+gain*.45;
     }
-    x=x*zoom+W/2;y=y*zoom+H/2;
+    x=x*zoom+W/2+dxCamera;y=y*zoom+H/2+dyCamera;
     if(hand){
       const dx=x-hand.x,dy=y-hand.y,d2=dx*dx+dy*dy;
       if(d2<radius*radius){
@@ -1806,7 +1870,7 @@ function draw(sec){
       const flash=Math.max(tint,hologram);
       red+=(.14-red)*flash;green+=(.88-green)*flash;blue+=(1-blue)*flash;
     }
-    add(x,y,clamp(a),glyph,red,green,blue,sizeA+(sizeB-sizeA)*mix);
+    add(x,y,clamp(a)*opacity,glyph,red,green,blue,sizeA+(sizeB-sizeA)*mix);
   }
   render(pitch*1.77*zoom);caption(local);paint=false;
 }
@@ -2098,13 +2162,13 @@ async function readClip(file){
   const data=isMovie?await openMedia(file,'video'):await openPhoto(file);
   const duration=isMovie?data.duration:photoLength;
   return {file,movie:isMovie?data:null,photo:isMovie?null:data,start:0,end:duration,original:duration,at:0,
-    rate:1,rotation:0,panX:0,panY:0,settings:{...getFields(clipFields),mode:'motion',zoom:'100',intro:isMovie?'none':'dust',outro:isMovie?'none':'dust',push:!isMovie,speed:isMovie?'1.5':'3'},automaticMotion:true,
+    rate:1,rotation:0,panX:0,panY:0,curve:'smooth',keys:[],settings:{...getFields(clipFields),mode:'motion',zoom:'100',intro:isMovie?'none':'dust',outro:isMovie?'none':'dust',push:!isMovie,speed:isMovie?'1.5':'3'},automaticMotion:true,
     text:{start:0,end:1},fx:{start:.25,end:.75,kind:'none'}};
 }
 function mountClip(c){
   if(video){video.el.pause();stopWatching(video)}
   selected=c;image=c?.photo||null;video=c?.movie||null;
-  if(!c){$('empty').hidden=false;$('stage').classList.remove('loaded');$('name').textContent='Preview';return}
+  if(!c){clock(0);$('empty').hidden=false;$('stage').classList.remove('loaded');$('name').textContent='Preview';return}
   ({rotation,panX,panY,automaticMotion}=c);
   setFields(clipFields,c.settings);
   if(video){
@@ -2153,6 +2217,7 @@ async function importClips(files,replace=false){
     if(!hadVideo&&anyVideo()&&audioSupport&&$('sound').value==='off')$('sound').value='video';
     loading=false;$('editLane').value='clip';
     editAt(incoming[0],!empty&&!replace&&!incoming[0].movie?span(incoming[0])/2:0);
+    takeEdit(empty);
     message('Select a clip to trim it. Drag the time ruler to seek. Saved projects include original files.');
     if(empty||replace)await start(position);
   }catch(e){
@@ -2170,7 +2235,7 @@ async function load(file,asMusic=false){
   try{
     const next=await openMedia(file,'audio');next.file=file;dispose(music);music=next;
     songRegion={start:0,end:null,offset:0};$('custom').disabled=false;$('sound').value='music';
-    loading=false;syncUI();renderTimeline();message('Music added. Select the music track to set its timing.');
+    loading=false;syncUI();renderTimeline();message('Music added. Select the music track to set its timing.');takeEdit();
     if(hasSource())await start(0);
   }catch(e){message(e.message,true)}finally{loading=false;enable()}
 }
@@ -2189,6 +2254,7 @@ async function splitClip(){
     Object.assign(right,c,media,{start:point,settings:{...c.settings,intro:'none'}});
     if(right.movie&&c.movie.still){right.movie.still=c.movie.still;right.movie.stillTime=c.movie.stillTime}
     const fraction=t/span(c);
+    cutCamera(c,right,fraction);
     for(const id of ['text','fx']){
       const region=c[id];
       const left={...region,start:clamp(region.start/fraction),end:clamp(region.end/fraction)};
@@ -2202,7 +2268,7 @@ async function splitClip(){
       }
     }
     c.end=point;c.settings.outro='none';clips.splice(selectedIndex()+1,0,right);
-    editAt(right);message('Clip split. Edit either side independently.');
+    editAt(right);takeEdit();message('Clip split. Edit either side independently.');
   }catch(e){message(e.message,true)}finally{loading=false;enable()}
 }
 function moveClip(delta){
@@ -2232,7 +2298,7 @@ $('mode').onchange=async()=>{
     if(!moving()&&(!video.still||video.stillTime<selected.start||video.stillTime>=selected.end)){message('Selecting a clear frame…');video.still=await bestStill(video,selected.start,selected.end)}
     defaultEffects();invalidate();loading=false;
     message(moving()?'Full motion follows the selected range.':'Still portrait holds a single frame for this clip.');
-    stashClip();renderTimeline();await start(selected.at);
+    stashClip();renderTimeline();takeEdit();await start(selected.at);
   }catch(e){$('mode').value='motion';invalidate();message(e.message,true)}
   finally{loading=false;enable()}
 };
@@ -2421,6 +2487,7 @@ function complete(){
   if(playing){pause();start(0)}
 }
 function clock(sec){
+  showCamera(sec);
   const shown=fmt(sec);
   if($('time').textContent!==shown)$('time').textContent=shown;
   $('seek').value=sec;tint($('seek'));
@@ -2992,6 +3059,7 @@ for(const button of document.querySelectorAll('[data-tab]')){
     for(const tab of document.querySelectorAll('[data-tab]')){
       tab.setAttribute('aria-pressed',String(button===tab));$(tab.dataset.tab).hidden=button!==tab;
     }
+    showCamera(position,true);
   };
 }
 const swatches={White:'#ffffff',Amber:'#ffab55',Mint:'#67ffc1',Ice:'#69d9ff',Violet:'#bb99ff',Rose:'#ff78a8',Source:'conic-gradient(#ff765b,#ffda69,#52ffbe,#60bbff,#be84ff,#ff765b)'};
@@ -3055,6 +3123,7 @@ for(const b of document.querySelectorAll('[data-panel]')){
     for(const tab of document.querySelectorAll('[data-panel]')){
       tab.setAttribute('aria-pressed',String(tab===b));$(tab.dataset.panel).hidden=tab!==b;
     }
+    showCamera(position,true);
   };
 }
 const path=new Map();
@@ -3122,6 +3191,7 @@ $('expand').onclick=canvas.ondblclick=async()=>{
   catch{message('Full screen is unavailable in this window.',true)}
 };
 function renderTimeline(){
+  showCamera(position,true);
   $('timeline').hidden=!clips.length;
   if(!clips.length)return;
   stashClip();
@@ -3258,7 +3328,7 @@ const projectFields=['ratio','resolution','exportMode','autoPreview','word','bri
   'isolate','retain','soft','bgInk','dim','force','morphOn','morphMode','mix','mStart','mEnd','bend',
   'targetFit','reactive','beatSource','beatLook','tempo','offset','sensitivity','bass','scatter','spark',
   'gesture','radius','pull','remember','volume','sound'];
-function packProject(){
+function projectState(){
   stashClip();
   const files=[];
   function addFile(file){
@@ -3269,11 +3339,15 @@ function packProject(){
   const data={
     version:1,position,fields:getFields(projectFields),style,palette,inkColor,scene,targetTurn,songRegion,
     clips:clips.map(c=>({asset:addFile(c.file),stillTime:c.movie?.stillTime,start:c.start,end:c.end,original:c.original,rate:c.rate,
-      rotation:c.rotation,panX:c.panX,panY:c.panY,settings:c.settings,automaticMotion:c.automaticMotion,text:c.text,fx:c.fx})),
+      rotation:c.rotation,panX:c.panX,panY:c.panY,keys:c.keys,curve:c.curve,settings:c.settings,automaticMotion:c.automaticMotion,text:c.text,fx:c.fx})),
     music:addFile(music?.file),target:addFile(target?.file),background:addFile(backgroundFile),
     path:Array.from(path,([t,p])=>[t,p.x,p.y]),
     files:files.map(f=>({name:f.name,type:f.type,size:f.size}))
   };
+  return {data,files};
+}
+function packProject(){
+  const {data,files}=projectState();
   const json=new TextEncoder().encode(JSON.stringify(data));
   if(json.length>16*1024*1024)throw Error('Project metadata is too large.');
   const header=new DataView(new ArrayBuffer(8));
@@ -3307,6 +3381,7 @@ async function unpackProject(file){
   const asset=i=>{requireProject(Number.isInteger(i)&&i>=0&&i<files.length);return files[i]};
   for(const c of data.clips){
     asset(c.asset);
+    validateKeys(c);
     requireProject(typeof c.settings?.caption==='string'&&typeof c.settings.mode==='string'&&c.start>=0&&Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&
       Number.isFinite(c.original)&&c.original>0&&rateList.includes(c.rate)&&[0,1,2,3].includes(c.rotation));
     for(const region of [c.fx,c.text])requireProject(Number.isFinite(region?.start)&&Number.isFinite(region?.end)&&
@@ -3318,19 +3393,27 @@ async function unpackProject(file){
   for(const id of ['music','target','background'])if(data[id]!==null)asset(data[id]);
   return {data,asset};
 }
-async function openProject(file){
-  if(!file||busy()||readingScene)return;
+async function openProject(file,memory=null){
+  if((!file&&!memory)||busy()||readingScene)return;
   pause();loading=true;enable();message('Opening project on this device…');
-  const pending=[];let song=null,sceneImage=null,second=null,ready=false;
+  const pending=[];let song=null,sceneImage=null,second=null,ready=false,reuse=false;
   try{
-    const {data,asset}=await unpackProject(file);
+    const {data,asset}=memory||await unpackProject(file);
+    // Ordinary undo and redo only restore metadata. Reopen the sources
+    // when the order, files, or chosen still frame actually changed.
+    reuse=!!memory&&data.clips.length===clips.length&&
+      asset(data.music)===music?.file&&asset(data.target)===target?.file&&
+      (asset(data.background)||null)===backgroundFile&&data.clips.every((item,i)=>{
+        const c=clips[i];
+        return asset(item.asset)===c.file&&item.stillTime===c.movie?.stillTime;
+      });
     for(const item of data.clips){
-      const c=await readClip(asset(item.asset));pending.push(c);
+      const c=reuse?{...clips[pending.length]}:await readClip(asset(item.asset));pending.push(c);
       requireProject(!c.movie||item.end<=c.original+.05);
       Object.assign(c,{start:item.start,end:item.end,rate:c.movie?item.rate:1,rotation:item.rotation,
         original:c.movie?c.original:item.original,panX:finite(item.panX),panY:finite(item.panY),
-        settings:item.settings,automaticMotion:!!item.automaticMotion,text:item.text,fx:item.fx});
-      if(c.movie&&item.settings.mode==='still'){
+        keys:item.keys,curve:item.curve,settings:item.settings,automaticMotion:!!item.automaticMotion,text:item.text,fx:item.fx});
+      if(!reuse&&c.movie&&item.settings.mode==='still'){
         if(Number.isFinite(item.stillTime)&&item.stillTime>=0&&item.stillTime<c.original){
           const el=c.movie.el;
           await seekMedia(el,item.stillTime);
@@ -3340,13 +3423,20 @@ async function openProject(file){
         }else c.movie.still=await bestStill(c.movie,c.start,c.end);
       }
     }
-    if(data.music!==null){const f=asset(data.music);song=await openMedia(f,'audio');song.file=f}
-    if(data.background!==null)sceneImage=await openPhoto(asset(data.background));
-    if(data.target!==null)second=await readClip(asset(data.target));
+    if(reuse){song=music;sceneImage=backgroundImage}
+    else{
+      if(data.music!==null){const f=asset(data.music);song=await openMedia(f,'audio');song.file=f}
+      if(data.background!==null)sceneImage=await openPhoto(asset(data.background));
+      if(data.target!==null)second=await readClip(asset(data.target));
+    }
     // Commit only after every media file has decoded successfully.
     ready=true;
-    for(const c of clips)disposeClip(c);
-    releaseTarget();dispose(music);backgroundImage?.close?.();forgetPath();
+    if(reuse){if(video)stopWatching(video)}
+    else{
+      for(const c of clips)disposeClip(c);
+      releaseTarget();dispose(music);backgroundImage?.close?.();
+    }
+    forgetPath();
     clips=pending;music=song;selected=video=image=null;
     const sr=data.songRegion;
     songRegion={start:finite(sr?.start),end:Number.isFinite(sr?.end)?sr.end:null,
@@ -3376,9 +3466,11 @@ async function openProject(file){
     if(gain)gain.gain.value=+$('volume').value/100;
     updateLight();updateRamp();updatePortrait();setAlphabet();gestureUI();syncMorphControls();changeCutout();
     recompute();position=clamp(finite(data.position),0,lengthSec);mountClip(clips[indexAt(position)]);
-    loading=false;syncUI();chooseTime(position);renderTimeline();message('Project opened. Press Play to preview the sequence.');
+    loading=false;syncUI();chooseTime(position);renderTimeline();updateLooks();
+    if(!memory){takeEdit(true);message('Project opened. Press Play to preview the sequence.')}
+    return true;
   }catch(e){
-    if(!ready){
+    if(!ready&&!reuse){
       pending.forEach(disposeClip);dispose(song);sceneImage?.close?.();disposeClip(second);
     }
     message('Cannot open project. Check the .dcproj file and browser media support.',true);
@@ -3396,6 +3488,282 @@ for(const id of ['file','musicFile'])$(id).onchange=e=>{if(id==='file'&&e.target
 window.addEventListener('dragover',e=>{e.preventDefault();if(!busy())$('stage').classList.add('dragging')});
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('stage').classList.remove('dragging')});
 window.addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('dragging');const files=Array.from(e.dataTransfer.files);if(files.length>1)importClips(files);else load(files[0])});
+// Camera keys belong to a clip and are expressed in fractions of its length.
+// Positions are percentages, so reframing works at every export size.
+const cameraAxes=['Scale','X','Y','Alpha'];
+const neutralCamera={Scale:100,X:0,Y:0,Alpha:100};
+const keyLimit=500;
+function cameraAt(c,t){
+  const keys=c?.keys;
+  if(!keys?.length)return neutralCamera;
+  if(t<=keys[0].t)return keys[0];
+  const tail=keys[keys.length-1];if(t>=tail.t)return tail;
+  const index=keys.findIndex(k=>k.t>t),a=keys[index-1],b=keys[index];
+  if(c.curve==='hold')return a;
+  const p=(t-a.t)/(b.t-a.t);
+  // A split may leave only part of a smooth segment. Evaluate that
+  // portion of its original easing curve, keeping the motion continuous.
+  const start=a.easeFrom??0,end=a.easeTo??1,range=smooth(end)-smooth(start);
+  const amount=c.curve==='linear'||range<1e-10?p:(smooth(start+p*(end-start))-smooth(start))/range;
+  const pose={};
+  for(const key of cameraAxes)pose[key]=a[key]+amount*(b[key]-a[key]);
+  return pose;
+}
+function cutCamera(left,right,fraction){
+  const keys=left.keys||[];
+  right.keys=[];
+  if(!keys.length)return;
+  const boundary={...cameraAt(left,fraction),t:fraction};
+  const remap=(k,t)=>({...k,t:clamp(t)});
+  left.keys=keys.filter(k=>k.t<fraction).map(k=>remap(k,k.t/fraction));
+  right.keys=keys.filter(k=>k.t>fraction).map(k=>remap(k,(k.t-fraction)/(1-fraction)));
+  const a=keys.findLast(k=>k.t<fraction),b=keys.find(k=>k.t>fraction);
+  if(a&&b&&!keys.some(k=>k.t===fraction)&&left.curve==='smooth'){
+    const start=a.easeFrom??0,end=a.easeTo??1;
+    const mid=start+(end-start)*(fraction-a.t)/(b.t-a.t);
+    left.keys.at(-1).easeTo=mid;
+    boundary.easeFrom=mid;boundary.easeTo=end;
+  }
+  if(!left.keys.length||left.keys.length<keys.length)left.keys.push(remap(boundary,1));
+  if(!right.keys.length||right.keys.length<keys.length)right.keys.unshift(remap(boundary,0));
+}
+function cameraFraction(){
+  return selected?clamp(localTime(position)/span(selected)):0;
+}
+function nearKey(c,t){
+  const tolerance=Math.min(.004,.012/span(c));
+  return c.keys.find(k=>Math.abs(t-k.t)<=tolerance);
+}
+function goKey(t){
+  if(!selected||busy())return;
+  pause();
+  const duration=span(selected);
+  const at=selected.at+Math.min(t*duration,Math.max(0,duration-.000001));
+  chooseTime(at);
+}
+function activeCameraUI(){
+  return !$('motion').hidden&&!$('camera').hidden;
+}
+function showCamera(t,refresh=false){
+  if(!activeCameraUI()&&!refresh)return;
+  const c=selected;
+  $('cameraTools').disabled=!c;
+  if(!c){$('keyTicks').replaceChildren();$('cameraTime').textContent='';return}
+  const keys=c.keys||[],fraction=clamp((t-c.at)/span(c)),pose=cameraAt(c,fraction);
+  const active=nearKey(c,fraction);
+  if(refresh){
+    $('keyTicks').replaceChildren();
+    for(const k of keys){
+      const b=document.createElement('button');
+      b.style.left=k.t*100+'%';b.title='Keyframe at '+(k.t*span(c)).toFixed(3)+' s';
+      b.setAttribute('aria-label',b.title);b.onclick=()=>goKey(k.t);$('keyTicks').append(b);
+    }
+    $('curve').value=c.curve;
+  }
+  const buttons=$('keyTicks').children;
+  for(let i=0;i<buttons.length;i++){
+    const pressed=String(keys[i]===active);
+    if(buttons[i].getAttribute?.('aria-pressed')!==pressed)buttons[i].setAttribute('aria-pressed',pressed);
+  }
+  $('keySeek').value=fraction;tint($('keySeek'));$('keyNeedle').style.left=fraction*100+'%';
+  $('cameraTime').textContent=(fraction*span(c)).toFixed(2)+' / '+span(c).toFixed(2)+' s';
+  $('addKey').textContent=active?'Keyframe set':'Add keyframe';
+  $('addKey').disabled=!!active||keys.length>=keyLimit;
+  $('removeKey').disabled=!active;$('clearKeys').disabled=!keys.length;
+  $('prevKey').disabled=!keys.some(k=>k!==active&&k.t<fraction);
+  $('nextKey').disabled=!keys.some(k=>k!==active&&k.t>fraction);
+  for(const id of cameraAxes){
+    const el=$('cam'+id);
+    el.value=Math.round(pose[id]);tint(el);$('cam'+id+'Out').value=el.value+'%';
+  }
+}
+function changeKey(axis,value){
+  if(busy()||!selected)return;
+  pause();
+  const c=selected,t=cameraFraction();
+  let key=nearKey(c,t);
+  if(!key){
+    if(c.keys.length>=keyLimit){message('The clip has reached its keyframe limit.',true);return}
+    key={...cameraAt(c,t),t};c.keys.push(key);c.keys.sort((a,b)=>a.t-b.t);
+  }
+  if(axis)key[axis]=value;
+  paint=true;showCamera(position,true);
+}
+function jumpCamera(dir){
+  const t=cameraFraction(),active=nearKey(selected,t);
+  const candidates=selected.keys.filter(k=>k!==active&&(k.t-t)*dir>0);
+  const next=dir<0?candidates.at(-1):candidates[0];
+  if(next)goKey(next.t);
+}
+$('keySeek').oninput=e=>goKey(+e.target.value);
+$('addKey').onclick=()=>changeKey();
+$('prevKey').onclick=()=>jumpCamera(-1);$('nextKey').onclick=()=>jumpCamera(1);
+$('removeKey').onclick=()=>{
+  pause();const key=nearKey(selected,cameraFraction());
+  selected.keys=selected.keys.filter(k=>k!==key);paint=true;showCamera(position,true);
+};
+$('clearKeys').onclick=()=>{pause();selected.keys=[];paint=true;showCamera(position,true)};
+$('curve').onchange=e=>{pause();selected.curve=e.target.value;paint=true};
+for(const id of cameraAxes)$('cam'+id).oninput=e=>changeKey(id,+e.target.value);
+function validateKeys(c){
+  if(c.keys===undefined){c.keys=[];c.curve='smooth'}
+  requireProject(Array.isArray(c.keys)&&c.keys.length<=keyLimit&&['linear','smooth','hold'].includes(c.curve));
+  let prev=-1;
+  for(const k of c.keys){
+    requireProject(Number.isFinite(k?.t)&&k.t>=0&&k.t<=1&&k.t>prev);
+    for(const id of cameraAxes){
+      const el=$('cam'+id);
+      requireProject(Number.isFinite(k[id])&&k[id]>=+el.min&&k[id]<=+el.max);
+    }
+    const start=k.easeFrom??0,end=k.easeTo??1;
+    requireProject(Number.isFinite(start)&&Number.isFinite(end)&&start>=0&&end<=1&&end>start);
+    prev=k.t;
+  }
+}
+
+// Looks change the particle treatment only. Keep framing, captions, audio,
+// timing, cutout and the user's detail setting intact.
+const looks=[
+  ['Silver','01','binary','White','#ffffff','#ffffff',115,140,32,128,0,'diagonal',false],
+  ['Aurora','01','binary','White','#40ffe4','#b18aff',120,150,35,128,47,'diagonal',true],
+  ['Ember','#@','ascii','White','#ffe19c','#ff6741',112,132,42,150,32,'down',false],
+  ['Terminal','10','matrix','Mint','#94ffc2','#34da8a',128,168,25,138,42,'down',false],
+  ['Halftone','::','dots','White','#f7f3ed','#f7f3ed',110,130,44,165,0,'across',false],
+  ['Spectrum','@%','ascii','Source','#ffa7bb','#80cfff',124,144,27,115,16,'diagonal',false]
+].map(([name,mark,mode,shade,startInk,endInk,brightness,intensity,threshold,contrast,glow,rampDir,flow])=>({
+  name,mark,mode,shade,fields:{brightness,intensity,threshold,contrast,glow,rampDir,flow,startInk,endInk,
+    gradient:shade!=='Source'&&startInk!==endInk,invert:false}
+}));
+function updateLooks(){
+  let current='Custom';
+  for(let i=0;i<looks.length;i++){
+    const look=looks[i],button=$('lookGrid').children[i];
+    const match=style===look.mode&&palette===look.shade&&Object.entries(look.fields).every(([id,v])=>{
+      if(!look.fields.gradient&&['startInk','endInk','rampDir','flow'].includes(id))return true;
+      const el=$(id);
+      return typeof v==='boolean'?el.checked===v:String(el.value)===String(v);
+    });
+    button.setAttribute('aria-pressed',String(match));
+    if(match)current=look.name;
+  }
+  $('lookReadout').textContent=current;
+}
+function setLook(look){
+  if(busy())return;
+  setFields(Object.keys(look.fields),look.fields);style=look.mode;
+  for(const b of document.querySelectorAll('[data-style]'))b.setAttribute('aria-pressed',String(b.dataset.style===style));
+  $('wordBox').hidden=true;
+  colour(look.shade,look.shade==='Source'?null:swatches[look.shade]);
+  updateLight();updateRamp();setAlphabet();updateLooks();invalidate();
+}
+for(const look of looks){
+  const b=document.createElement('button'),mark=document.createElement('b');
+  b.title='Apply '+look.name+' to the project';b.setAttribute('aria-label',look.name);
+  b.style.setProperty('--a',look.fields.startInk);b.style.setProperty('--b',look.fields.endInk);
+  mark.textContent=look.mark;mark.setAttribute('aria-hidden','true');
+  b.append(mark);b.append(look.name);b.onclick=()=>setLook(look);$('lookGrid').append(b);
+}
+let pngURL='';
+async function takeSnapshot(){
+  if(!selected||busy()||switching||readingScene)return;
+  const sec=position,scale=+$('resolution').value,levels={...energy};
+  pause();loading=true;enable();Object.assign(energy,levels);
+  const grab={abort:new AbortController(),check(){}};
+  try{
+    message('Preparing PNG at full detail.');
+    if(moving())await seekForExport(grab,video.el,sourceTimeAt(selected,sec));
+    if(morphing()&&target.clip){
+      await seekForExport(grab,target.clip.el,targetAt(sec));
+      target.mediaTime=target.clip.el.currentTime;
+    }
+    outputSize(scale);invalidate();draw(sec);
+    if(dirty||!pixels)throw Error('The frame is still loading. Try again.');
+    const blob=await new Promise((done,fail)=>canvas.toBlob(b=>b?done(b):fail(Error('PNG encoding failed.')),'image/png'));
+    if(pngURL)URL.revokeObjectURL(pngURL);
+    pngURL=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=pngURL;
+    a.download='digital-creativity-'+canvas.width+'x'+canvas.height+'-'+Math.round(sec*1000)+'ms.png';
+    a.textContent='Download again';
+    message('PNG ready '+canvas.width+' x '+canvas.height+' / ');$('status').append(a);a.click();
+  }catch(e){message(e.message||'Could not save this frame. Try a smaller export size.',true)}
+  finally{grab.abort.abort();outputSize(1);loading=false;paint=true;enable()}
+}
+$('snapshot').onclick=takeSnapshot;
+
+// Keep immutable edit metadata and shared File references. No media bytes
+// are serialized by undo, and no history is sent to disk or to a server.
+const edits=[];
+let editCursor=-1,restoring=false;
+function historyUI(){
+  const lock=busy()||readingScene||switching||restoring;
+  $('undo').disabled=lock||editCursor<=0;
+  $('redo').disabled=lock||editCursor<0||editCursor>=edits.length-1;
+  $('snapshot').disabled=lock||!hasSource();
+}
+function takeEdit(reset=false){
+  if(restoring||job)return;
+  if(reset){edits.length=0;editCursor=-1}
+  if(!clips.length&&!edits.length){historyUI();return}
+  const {data,files}=projectState(),at=position;
+  const text=JSON.stringify({...data,position:0});
+  const prior=edits[editCursor];
+  if(prior&&prior.text===text&&prior.files.length===files.length&&prior.files.every((f,i)=>files[i]===f)){
+    historyUI();return;
+  }
+  edits.splice(editCursor+1);
+  edits.push({text,at,files});
+  while(edits.length>31||edits.length>2&&edits.reduce((sum,e)=>sum+e.text.length,0)>12*1024*1024)edits.shift();
+  editCursor=edits.length-1;
+  historyUI();
+}
+function rememberPosition(){
+  if(!busy()&&!restoring&&edits[editCursor])edits[editCursor].at=position;
+}
+async function travelHistory(dir){
+  if(busy()||readingScene||restoring||switching)return;
+  const next=editCursor+dir,saved=edits[next];
+  if(!saved)return;
+  const data=JSON.parse(saved.text);data.position=saved.at;
+  restoring=true;historyUI();
+  try{
+    const restored=await openProject(null,{data,asset:i=>saved.files[i]});
+    if(restored){
+      editCursor=next;
+      message(dir<0?'Change undone.':'Change redone.');
+    }
+  }finally{restoring=false;historyUI()}
+}
+$('undo').onclick=()=>travelHistory(-1);
+$('redo').onclick=()=>travelHistory(1);
+// A completed slider drag or text edit creates one history entry.
+document.addEventListener('pointerdown',rememberPosition,true);
+document.addEventListener('keydown',e=>{
+  if(e.altKey||(!e.ctrlKey&&!e.metaKey))return;
+  if(e.target.closest('textarea,[contenteditable=true],input[type=text],input[type=number]'))return;
+  const key=e.key.toLowerCase();
+  if(key!=='z'&&key!=='y')return;
+  e.preventDefault();
+  if(!e.repeat)travelHistory(key==='y'||e.shiftKey?1:-1);
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.type==='file'||['mode','seek','keySeek','editLane'].includes(el.id)||loading||job||restoring)return;
+  updateLooks();takeEdit();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||busy()||restoring)return;
+  if(b.matches('[data-tab],[data-panel],#prevKey,#nextKey,#keyTicks button,#addTarget,#pickScene'))return;
+  if(b.closest('#controls')||b.matches('#rotate,#earlier,#later,#removeClip,#markIn,#markOut,#untrim,#laneAction,#fullSpan')){
+    updateLooks();takeEdit();
+  }
+});
+document.addEventListener('pointerup',e=>{
+  if(e.target===canvas&&!busy()&&!restoring)takeEdit();
+});
+$('controls').addEventListener('input',updateLooks);
+
+updateLooks();showCamera(0,true);
 sizeProject();syncMorphControls();gestureUI();updateRamp();updatePortrait();updateLight();setAlphabet();defaultEffects();wrap();syncUI();clock(0);idle(0);
 if(!supported)message('Export requires WebCodecs or MediaRecorder with canvas capture.',true);
 requestAnimationFrame(frame);
