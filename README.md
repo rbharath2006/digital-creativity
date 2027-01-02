@@ -1,6 +1,6 @@
 # Digital Creativity · Motion Studio
 
-Turn photos and moving video into animated typography or particles in a 1280 × 720 landscape editor. Open `index.html` directly in a modern desktop browser or visit [Digital Creativity](https://digital-creativity.onrender.com/). No installation is required. The editor processes the selected files locally.
+Turn photos and moving video into animated typography or particles in a landscape editor with a 720p preview and exports up to 4K. Open `index.html` directly in a modern desktop browser or visit [Digital Creativity](https://digital-creativity.onrender.com/). No installation is required. The editor processes the selected files locally.
 
 ## Create a video
 
@@ -10,7 +10,15 @@ Turn photos and moving video into animated typography or particles in a 1280 × 
 4. Keep the original video audio, select **No sound**, or upload a local track. A shorter track repeats and a longer one stops at the end of the timeline. Volume affects preview and export.
 5. In **Motion**, set the entrance and exit independently. Full motion starts without transitions so the first and last frames remain visible. Turn on **React to music** to adjust bass pulse, beat scatter and treble sparkle. The meter shows activity from the selected soundtrack.
 6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
-7. Select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
+7. Choose **720p HD**, **1080p HD** (default) or **4K UHD** beside **Export video**, then select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
+
+## Effects for photos and video
+
+Open **Effects** for portrait detail and colour controls. Face enhancement and adaptive density start on. They work with or without Cutout. In Full motion, the detector and the detail map follow the current source frame. A still portrait uses the selected frame.
+
+- **AI face enhancement** uses the embedded [Pico facefinder v6 model](https://github.com/nenadmarkus/pico/tree/6ed0feb156a66965b0383fa0e1f5cf2573239567/core) to locate faces. **Face strength** adjusts local contrast and lifts midtones within each detected face. It uses the original features. Very small, turned or covered faces can be missed. The model's MIT license is included in the HTML.
+- **Adaptive particle density** splits selected cells into four smaller glyphs sampled separately from the original media. **Extra detail** controls how many cells are eligible. Priority goes to faces and edges. Edge refinement continues even when a face is missed. Both switches must be off to disable detection entirely.
+- **Neon glow** adds light around particles while keeping the caption and background separate. **Gradient colours** uses two colour wells and a horizontal, vertical, diagonal or radial blend. **Animate** cycles the gradient once per loop. Switch off the gradient to see the palette chosen in Style.
 
 ## Remove the background
 
@@ -27,6 +35,10 @@ The model keeps all detected people. Small or distant people, motion blur, flyaw
 The unmodified landscape model is from [MediaPipe Selfie Segmentation 0.1.1675465747](https://www.npmjs.com/package/@mediapipe/selfie_segmentation/v/0.1.1675465747). Its Apache 2.0 license is included in the HTML file.
 
 ## Playback and export
+
+The editor redraws the particle layer and captions at 1280 × 720, 1920 × 1080 or 3840 × 2160 for recording. Export resolution controls output sharpness. Use Style → Detail and Effects → Extra detail to change the number of glyphs. The editor returns to its 720p preview when recording stops.
+
+4K targets up to 30 fps at 48 Mbps. 1080p and 720p request up to 60 fps at 20 and 12 Mbps. Actual capture rate, bitrate and supported resolutions depend on the device and browser. If an export stalls, try 1080p or lower Extra detail and Neon glow.
 
 The source video clock drives frame sampling, transitions and captions. The original audio plays from the same media element. A separate music track is checked against that clock and corrected when it drifts. A Web Audio analyser drives the visual effects. The output bus supplies the recording with the selected soundtrack.
 
