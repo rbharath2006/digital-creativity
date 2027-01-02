@@ -8,9 +8,33 @@ Turn photos and moving video into animated typography or particles in a landscap
 2. Choose **Binary**, **ASCII**, **Name**, **Matrix** or **Dots** under **Style**. Name mode repeats the text you enter. Choose a preset colour, pick a custom colour, or use **Source** for the original hues.
 3. In **Style → Lighting**, increase **Brightness** to bring out dark features, or raise **Intensity** for stronger lettering. **Bright** starts at 115% brightness and 140% intensity. **Original** restores both to 100%. These controls affect photos, video frames and exports while leaving captions unchanged. Adjust detail, contrast and threshold to taste. Rotate or drag the preview to reframe. **Fit** shows the whole source and **Fill** covers the stage. Double-click to toggle full screen.
 4. Keep the original video audio, select **No sound**, or upload a local track. A shorter track repeats and a longer one stops at the end of the timeline. Volume affects preview and export.
-5. In **Motion**, set the entrance and exit independently. Full motion starts without transitions so the first and last frames remain visible. Turn on **React to music** to adjust bass pulse, beat scatter and treble sparkle. The meter shows activity from the selected soundtrack.
+5. In **Motion → Scene**, set the entrance and exit independently. Full motion starts without transitions so the first and last frames remain visible. In **Motion → Beat**, turn on **React to music** to adjust bass pulse, beat scatter and treble sparkle. The meter shows activity from the selected soundtrack.
 6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
 7. Choose **720p HD**, **1080p HD** (default) or **4K UHD** beside **Export video**, then select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
+
+## Motion for photos and video
+
+Start with **Motion → Scene** to set the entrance and exit. Try **Rise** to assemble particles from below, **Disintegrate** for drifting dust, **Glitch** for shifting horizontal strips, **Hologram** for a cyan scan or **Iris** for a circular reveal. Adjust motion strength and transition length. Full motion video starts with both transitions off.
+
+### Morph between two sources
+
+1. Load the first photo or video. Under **Motion → Morph**, select **Choose morph target** and open a second photo or video. The editor matches nearby groups of particles and moves individual glyphs between the two sources.
+2. Choose **There and back** to return to the first scene, **One way** to end on the target or **Manual mix** to hold a blend. Start and Finish are percentages of the full timeline. **Arc** curves the particle paths. Use **Fit target** or **Rotate target** to adjust the second file.
+3. The first source sets the duration. Target video starts at timeline zero, runs muted at its original speed and loops if shorter. The soundtrack stays on the primary video or selected music. Both sources use the same style, enhancement and cutout settings, with independent face and mask tracking. Use **Remove** to release the second file.
+
+### Sync to a beat
+
+Under **Motion → Beat**, select **Detect** for original video audio or uploaded music. The analyser measures increases in energy across twelve frequency bands. It estimates tempo from recent beats. Raise sensitivity for quieter hits or lower it if it reacts too often. Irregular rhythms and slower devices can affect detection.
+
+**Set BPM** follows the media timeline, even on silent clips and photos. Set the tempo and the first beat offset in milliseconds. Choose **Pulse**, **Ripple**, **Colour hit** or **All three**. Bass pulse, beat scatter and treble sparkle control the additional reactions. Switching off **React to music** leaves the sound playing.
+
+### Interact with particles
+
+Choose **Motion → Touch** and select **Repel**, **Attract** or **Vortex**. Move the mouse over the stage or drag a finger on the preview. Adjust radius and strength. Hold Shift while dragging to reframe or switch back to **Reframe**.
+
+With **Remember movement** on, the editor samples your path during playback. Replay and export use that path at the same timeline positions. Live input overrides the saved movement. Clear the path with **Clear movement**. Loading a new primary source resets the path. Paths stay in memory until cleared or the page is closed.
+
+Two moving sources, AI processing and 4K recording can be demanding together. If playback skips frames, reduce Detail, disable adaptive density or use a lower export resolution.
 
 ## Effects for photos and video
 
