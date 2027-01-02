@@ -1,6 +1,6 @@
 # Digital Creativity · Motion Studio
 
-Turn photos and moving video into animated typography or particles in a landscape editor with a 720p preview and exports up to 4K. Open `index.html` directly in a modern desktop browser or visit [Digital Creativity](https://digital-creativity.onrender.com/). No installation is required. The editor processes the selected files locally.
+Turn photos and moving video into animated typography or particles in a local multi-track editor with exports up to 4K. Open `index.html` directly in a modern desktop browser or visit [Digital Creativity](https://digital-creativity.onrender.com/). No installation is required. The editor processes the selected files locally.
 
 ## Create a video
 
@@ -10,7 +10,23 @@ Turn photos and moving video into animated typography or particles in a landscap
 4. Keep the original video audio, select **No sound**, or upload a local track. A shorter track repeats and a longer one stops at the end of the timeline. Volume affects preview and export.
 5. In **Motion → Scene**, set the entrance and exit independently. Full motion starts without transitions so the first and last frames remain visible. In **Motion → Beat**, turn on **React to music** to adjust bass pulse, beat scatter and treble sparkle. The meter shows activity from the selected soundtrack.
 6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
-7. Choose **720p HD**, **1080p HD** (default) or **4K UHD** beside **Export video**, then select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
+7. Choose an aspect ratio and resolution beside **Export video**, then select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
+
+## Edit a sequence
+
+Select multiple photos and videos together, or use **+ Add clips** to append more. **Replace** changes the selected clip when you choose one file. The preview, time ruler and export all use one continuous timeline.
+
+- **Media**. Click a clip to select it. Drag across the time ruler to scrub, or use the slider below the preview. Use the arrows to reorder the selected clip, **Split** to cut at the playhead or **Remove** to take it out of the project. Edits leave the original files unchanged.
+- **Trim and speed**. In and Out are seconds in the original source. Enter them directly or move the playhead and use **Set in** or **Set out**. **Reset trim** restores the original range. Photos also have an adjustable length. Videos support 0.25x to 4x playback, including their original audio. For example, source seconds 2 through 8 at 2x take 3 seconds on the timeline.
+- **Caption and Effect**. Each clip has one caption and one timed effect. Set their start and end in seconds relative to that clip. Try Wave, Prism, Punch in or Glitch. The regions move with the clip and scale with its duration. Split a clip to give different sections different captions or effects.
+- **Music**. Upload one local track. Select Music in the timeline to set the start and end in project seconds. Audio in chooses the starting point within the song. A short track loops inside its region. Choose **Video + music** to mix both, **Video audio** for the original sound or **Uploaded music** for just the song.
+- **Framing**. Keep the default 16:9 landscape format or choose 9:16, 1:1 or 4:5. Use Fit, zoom, drag or rotate to frame each source. Changing the format applies to the entire sequence. Style, lighting, AI settings, morph target, gestures and soundtrack are shared. Framing, transitions, captions and timed effects belong to individual clips.
+
+## Save and reopen
+
+**Save project** downloads a local `.dcproj` containing the original media, timeline, settings and playhead position. Use **Open project** or drop a single project file onto the editor to resume. Save the current project before opening another. Use **Export video** for a playable video.
+
+**Privacy**. A project contains full originals, including trimmed-out footage and any source audio, uploaded music, morph target or background image. It can be large. Only share a project with someone who should receive those files. The browser must support the original media formats. Many large clips can exceed available memory or decoder limits.
 
 ## Motion for photos and video
 
@@ -20,7 +36,7 @@ Start with **Motion → Scene** to set the entrance and exit. Try **Rise** to as
 
 1. Load the first photo or video. Under **Motion → Morph**, select **Choose morph target** and open a second photo or video. The editor matches nearby groups of particles and moves individual glyphs between the two sources.
 2. Choose **There and back** to return to the first scene, **One way** to end on the target or **Manual mix** to hold a blend. Start and Finish are percentages of the full timeline. **Arc** curves the particle paths. Use **Fit target** or **Rotate target** to adjust the second file.
-3. The first source sets the duration. Target video starts at timeline zero, runs muted at its original speed and loops if shorter. The soundtrack stays on the primary video or selected music. Both sources use the same style, enhancement and cutout settings, with independent face and mask tracking. Use **Remove** to release the second file.
+3. The media sequence sets the duration. Target video starts at timeline zero, runs muted at its original speed and loops if shorter. The soundtrack stays on the primary video or selected music. Both sources use the same style, enhancement and cutout settings, with independent face and mask tracking. Use **Remove** to release the second file.
 
 ### Sync to a beat
 
@@ -60,11 +76,20 @@ The unmodified landscape model is from [MediaPipe Selfie Segmentation 0.1.167546
 
 ## Playback and export
 
-The editor redraws the particle layer and captions at 1280 × 720, 1920 × 1080 or 3840 × 2160 for recording. Export resolution controls output sharpness. Use Style → Detail and Effects → Extra detail to change the number of glyphs. The editor returns to its 720p preview when recording stops.
+The selected aspect ratio determines the size of both preview and export. The first column of sizes is also the preview size.
 
-4K targets up to 30 fps at 48 Mbps. 1080p and 720p request up to 60 fps at 20 and 12 Mbps. Actual capture rate, bitrate and supported resolutions depend on the device and browser. If an export stalls, try 1080p or lower Extra detail and Neon glow.
+| Format | Standard | High (default) | Maximum |
+| --- | --- | --- | --- |
+| 16:9 | 1280 x 720 | 1920 x 1080 | 3840 x 2160 |
+| 9:16 | 720 x 1280 | 1080 x 1920 | 2160 x 3840 |
+| 1:1 | 720 x 720 | 1080 x 1080 | 2160 x 2160 |
+| 4:5 | 720 x 900 | 1080 x 1350 | 2160 x 2700 |
 
-The source video clock drives frame sampling, transitions and captions. The original audio plays from the same media element. A separate music track is checked against that clock and corrected when it drifts. A Web Audio analyser drives the visual effects. The output bus supplies the recording with the selected soundtrack.
+Export size controls sharpness. Use Detail under Style and Extra detail under Effects to change the number of glyphs. The grid adjusts to the frame shape.
+
+The maximum size targets up to 30 fps at 48 Mbps. The other two sizes request up to 60 fps at 20 and 12 Mbps. Actual capture rate, bitrate and supported resolutions depend on the device and browser. If an export stalls, try 1080p or lower Extra detail and Neon glow.
+
+Within each video clip, the source clock, trim points and playback rate drive sampling, transitions and captions. Photos use elapsed time. The original audio plays from the same media element. A separate music track is checked against project time and corrected when it drifts. A Web Audio analyser drives the visual effects. The output bus supplies the recording with the selected soundtrack.
 
 The editor samples frames at the selected grid resolution and keeps the particle locations stable between frames. It uses WebGL 2 where available and falls back to Canvas 2D. Slow devices can skip frames during real-time conversion. Reduce Detail or disable music reactions if playback is uneven. Recording format depends on the browser's MediaRecorder support (WebM or MP4). Timing can vary by a few frames, and large exports use more memory.
 
