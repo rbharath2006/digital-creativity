@@ -10,7 +10,7 @@ Turn photos and moving video into animated typography or particles in a local mu
 4. Keep the original video audio, select **No sound**, or upload a local track. A shorter track repeats and a longer one stops at the end of the timeline. Volume affects preview and export.
 5. In **Motion → Scene**, set the entrance and exit independently. Full motion starts without transitions so the first and last frames remain visible. In **Motion → Beat**, turn on **React to music** to adjust bass pulse, beat scatter and treble sparkle. The meter shows activity from the selected soundtrack.
 6. Use **Caption** to set the text, font, position, size and fade. Clear the text to remove it. Drag the timeline to inspect a frame, then press Play to continue.
-7. Choose an aspect ratio and resolution beside **Export video**, then select **Export video**. Recording starts at the beginning and runs for one pass. Keep the tab visible. Cancel discards the partial recording.
+7. Choose a frame shape and resolution in the header. Select an export mode below the soundtrack, then press **Export video**. Keep the tab visible until the download is ready.
 
 ## Edit a sequence
 
@@ -48,7 +48,7 @@ Under **Motion → Beat**, select **Detect** for original video audio or uploade
 
 Choose **Motion → Touch** and select **Repel**, **Attract** or **Vortex**. Move the mouse over the stage or drag a finger on the preview. Adjust radius and strength. Hold Shift while dragging to reframe or switch back to **Reframe**.
 
-With **Remember movement** on, the editor samples your path during playback. Replay and export use that path at the same timeline positions. Live input overrides the saved movement. Clear the path with **Clear movement**. Loading a new primary source resets the path. Paths stay in memory until cleared or the page is closed.
+With **Remember movement** on, the editor samples your path during playback. Replay and export use that path at the same timeline positions. Live input overrides the saved movement in preview and real-time recording. Frame-by-frame export uses only the saved path. Clear the path with **Clear movement**. Loading a new primary source resets the path. Paths stay in memory until cleared or the page is closed.
 
 Two moving sources, AI processing and 4K recording can be demanding together. If playback skips frames, reduce Detail, disable adaptive density or use a lower export resolution.
 
@@ -65,7 +65,7 @@ Open **Effects** for portrait detail and colour controls. Face enhancement and a
 Open **Cutout** and switch on **Remove background** to isolate the people in a photo, a still frame or a moving clip. The switch starts off. A clear head-and-shoulders view works best. Use Rotate if the person appears sideways.
 
 - **Keep fine detail** expands the edge slightly to recover hair. Reduce it if you see a halo. **Edge softness** smooths the boundary and **Reset edges** restores both defaults.
-- Choose **Black**, **Colour** or **Image**. For Image, select **Choose background image** and open a local JPEG, PNG or WebP. The image fills the landscape frame. Increase **Dim background** for better contrast. The replacement appears in the preview and recording.
+- Choose **Black**, **Colour** or **Image**. For Image, select **Choose background image** and open a local JPEG, PNG or WebP. The image fills the selected frame. Increase **Dim background** for better contrast. The replacement appears in the preview and recording.
 - Use **Style** to adjust brightness or lower the threshold if dark clothing or hair needs more visible digits.
 
 The editor runs the embedded MediaPipe Selfie Segmentation landscape model locally using WebAssembly SIMD. No network connection, separate runtime installation or model download is needed. The model processes each sampled video frame, smoothing stable areas between frames. The audio clock and export length stay tied to the source. On slower devices, try reducing Detail.
@@ -87,11 +87,19 @@ The selected aspect ratio determines the size of both preview and export. The fi
 
 Export size controls sharpness. Use Detail under Style and Extra detail under Effects to change the number of glyphs. The grid adjusts to the frame shape.
 
-The maximum size targets up to 30 fps at 48 Mbps. The other two sizes request up to 60 fps at 20 and 12 Mbps. Actual capture rate, bitrate and supported resolutions depend on the device and browser. If an export stalls, try 1080p or lower Extra detail and Neon glow.
+### Phase 3.1 export modes
 
-Within each video clip, the source clock, trim points and playback rate drive sampling, transitions and captions. Photos use elapsed time. The original audio plays from the same media element. A separate music track is checked against project time and corrected when it drifts. A Web Audio analyser drives the visual effects. The output bus supplies the recording with the selected soundtrack.
+Choose **Export mode** below the soundtrack, then press **Export video**. The whole sequence renders from the beginning. Keep this tab visible. **Cancel** discards the partial output. After a successful export, use **Download again** if the browser blocked the automatic download.
 
-The editor samples frames at the selected grid resolution and keeps the particle locations stable between frames. It uses WebGL 2 where available and falls back to Canvas 2D. Slow devices can skip frames during real-time conversion. Reduce Detail or disable music reactions if playback is uneven. Recording format depends on the browser's MediaRecorder support (WebM or MP4). Timing can vary by a few frames, and large exports use more memory.
+- **Frame by frame / 30 fps** is the default where WebCodecs is available. Each frame uses a project timestamp, including across trims, cuts, speed changes and video morphs. A slow decode can extend rendering time without creating a gap in the saved WebM. The editor retries a stalled seek twice. The progress readout shows completed frames.
+- **Frame by frame / 60 fps** doubles the frames per second for smoother motion. It takes more work and cannot recover motion absent from the source. Try 30 fps for long sequences or high resolutions.
+- **Real time** uses MediaRecorder to record one pass as WebM or MP4. It supports live pointer interaction. It can drop frames under heavy load. The editor pauses capture during buffering when possible, then resumes or reports a persistent stall. This mode is also used when the browser lacks a compatible frame encoder, audio decoder or Opus encoder, or when the audio preparation budget would be exceeded.
+
+**Audio**. Frame-by-frame export mixes the original audio and music in stereo at 48 kHz. The audio in point, music region, looping, volume, trims and video speeds use the same project clock as the picture. Changing video speed resamples its original audio and changes pitch. Use real-time export if you prefer your browser's playback pitch handling. Automatic beat detection uses the mixed samples during frame exports and a live analyser during playback, so beat effects can differ. Use a fixed BPM grid for repeatable timing.
+
+**Auto preview**. The editor temporarily reduces grid density when playback is slow and restores full detail when paused. Turn this off to always preview the exact grid. Export uses the selected detail in either case. The renderer uses WebGL 2 when available and Canvas 2D otherwise.
+
+**Limits**. Available codecs, speeds and maximum resolutions depend on the browser and hardware. Large projects need memory for decoded tracks and the finished download. Frame export limits queued frames and groups encoded packets in two-second batches. It switches to real time for a selected audio source over 384 MiB or a projected decoded audio total over 384 MiB. Try a smaller frame size if encoding fails. Existing Phase 3 projects can still be opened.
 
 ## Deploy on Render
 

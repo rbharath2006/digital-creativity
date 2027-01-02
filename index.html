@@ -257,6 +257,12 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 @media(max-width:760px){header{flex-wrap:wrap;height:auto;padding:9px 12px}#projects{order:5;margin:0}#ratio{margin-left:auto}#timeline{padding:10px}.editTracks{grid-template-columns:53px minmax(0,1fr)}#editNote{margin:3px 0}.editFields input,.editFields select{width:82px}.editFields,.editRow{gap:6px}#timeline button{padding:0 7px}}
 @media(max-width:510px){#projects button,#ratio{padding:0 6px}.brand{width:100%}#ratio{margin-left:0}#record{margin-left:auto}.editHead strong{font-size:13px}#clipCount{margin:0}}
 
+.exportOptions{display:flex;flex-wrap:wrap;gap:7px 14px;align-items:center;font-size:12px;color:var(--sub);margin-top:9px}
+.exportOptions label{display:flex;align-items:center;gap:7px}
+.exportOptions select{width:auto;max-width:100%;font-size:12px;height:30px;padding:0 6px}
+.exportOptions input{margin:0;accent-color:var(--accent)}
+#previewNote{font:11px var(--mono);margin-left:auto}
+@media(max-width:380px){.exportOptions label{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -294,6 +300,15 @@ main{grid-template-columns:1fr;max-width:800px;padding:14px;gap:14px}
 <button id="upload"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="5.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="17.5" cy="15.5" rx="3.5" ry="2.5"/></svg>Upload music</button>
 <div class="row" id="volBox"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg><input aria-label="Volume" id="volume" type="range" min="0" max="100" value="75"><output id="volumeOut">75%</output></div>
 </fieldset>
+<div class="exportOptions">
+<label>Export mode <select id="exportMode" title="Frame-by-frame export takes as long as needed to encode every frame.">
+<option value="30" selected>Frame by frame / 30 fps</option>
+<option value="60">Frame by frame / 60 fps</option>
+<option value="0">Real time</option>
+</select></label>
+<label title="Reduce detail during slow playback only. Export quality is unchanged."><input id="autoPreview" type="checkbox" checked> Auto preview</label>
+<span id="previewNote">Full detail</span>
+</div>
 <div id="status" role="status">Your media stays on this device.</div>
 </section>
 <fieldset id="controls" class="panel">
@@ -759,7 +774,11 @@ function hash(i){
 }
 const canvas=$('view'),ctx=canvas.getContext('2d',{alpha:false});
 const grid=surface(1,1),gc=grid.getContext('2d',{willReadFrequently:true});
-const supported=!!(canvas.captureStream&&window.MediaRecorder);
+const liveSupport=!!(canvas.captureStream&&window.MediaRecorder);
+const accurateSupport=!!(window.VideoEncoder&&window.VideoFrame);
+const supported=liveSupport||accurateSupport;
+for(const option of $('exportMode').options)option.disabled=+option.value?!accurateSupport:!liveSupport;
+if(!accurateSupport)$('exportMode').value='0';
 const audioSupport=window.AudioContext||window.webkitAudioContext;
 let image=null,video=null,music=null,rotation=0,panX=0,panY=0,drag=null;
 let lengthSec=9,photoLength=9,position=0,origin=0,playing=false,starting=false,loading=false;
@@ -780,7 +799,7 @@ function invalidate(){dirty=paint=true}
 function enable(){
   const ready=hasSource(),lock=busy()||switching;
   $('addTarget').disabled=!ready||lock;
-  for(const id of ['timeline','resolution','controls','audioBar','swap','mode','rotate'])$(id).disabled=lock;
+  for(const id of ['timeline','exportMode','autoPreview','resolution','controls','audioBar','swap','mode','rotate'])$(id).disabled=lock;
   for(const id of ['play','seek','replay'])$(id).disabled=!ready||lock;
   $('fit').disabled=!ready;$('duration').disabled=!!video;
   $('empty').disabled=lock;$('original').disabled=!anyVideo();$('both').disabled=!music||!anyVideo();
@@ -1474,7 +1493,7 @@ function makeSampler(second){
     swRaw=src.videoWidth||src.width;shRaw=src.videoHeight||src.height;
     const [sw,sh]=sourceSize(),rw=rotation%2?sh:sw,rh=rotation%2?sw:sh;
     const scale=zoom==='fit'?Math.min(W/rw,H/rh):Math.max(W/rw,H/rh)*zoom/100;
-    cols=Math.round(+$('detail').value*Math.sqrt(W/H*9/16));pitch=W/cols;
+    cols=Math.round(+$('detail').value*previewQuality*Math.sqrt(W/H*9/16));pitch=W/cols;
     rows=Math.min(Math.floor(MAX/cols),Math.round(H/(pitch*1.34)));
     if(grid.width!==cols||grid.height!==rows){grid.width=cols;grid.height=rows}
     gc.clearRect(0,0,cols,rows);gc.save();gc.scale(cols/W,rows/H);
@@ -2241,13 +2260,76 @@ function alignMusic(t,now){
   }
   if(el.seeking)return;
   const target=songOffset(t);
-  if((el.paused||now-lastAdjust>120)&&Math.abs(target-el.currentTime)>.075){
+  if((el.paused||now-lastAdjust>100)&&Math.abs(target-el.currentTime)>(el.paused ? .008 : .045)){
     lastAdjust=now;el.currentTime=target;
   }
   if(el.paused&&playing)el.play().catch(()=>{if(playing&&music?.el===el)failPlayback('Press Play to enable music.')});
 }
+// Only interactive playback may reduce the grid. Keep saved settings, still
+// frames and exports at the requested detail level.
+let previewQuality=1,renderCost=0,previewWindow=0,slowFrames=0,previousPaint=0;
+function updatePreviewQuality(q){
+  if(previewQuality===q)return;
+  previewQuality=q;targetKey='';invalidate();
+  $('previewNote').textContent=q===1?'Full detail':'Preview '+Math.round(100*q)+'%';
+}
+function resetPreview(){
+  renderCost=previewWindow=slowFrames=previousPaint=0;
+  updatePreviewQuality(1);
+}
+function measurePreview(elapsed,now){
+  if(!playing||job||!$('autoPreview').checked)return;
+  // Include missed animation ticks when work is queued on the GPU.
+  const interval=now-previousPaint;previousPaint=now;
+  if(interval>37&&interval<250)elapsed=Math.max(elapsed,interval);
+  renderCost=renderCost?renderCost*.85+elapsed*.15:elapsed;
+  slowFrames++;
+  if(slowFrames<12||now-previewWindow<650)return;
+  slowFrames=0;previewWindow=now;
+  if(renderCost>24)updatePreviewQuality(Math.max(.55,Math.round((previewQuality-.15)*100)/100));
+  else if(renderCost<12)updatePreviewQuality(Math.min(1,Math.round((previewQuality+.1)*100)/100));
+}
+$('autoPreview').onchange=resetPreview;
+function stopBuffering(){
+  if(!buffering)return;
+  clearTimeout(buffering.timer);
+  const resume=buffering.paused&&!job?.stopped&&job?.rec?.state==='paused';
+  buffering=null;
+  if(resume)job.rec.resume();
+}
+let buffering=null;
+function bufferVideo(clip){
+  if(buffering||!playing||switching||clip!==video||clip.el.ended)return;
+  const token=epoch,el=clip.el;
+  const hold=buffering={at:el.currentTime,tries:0,paused:false};
+  music?.el.pause();target?.clip?.el.pause();
+  if(job?.rec?.state==='recording'){
+    try{job.rec.pause();hold.paused=true}catch{}
+  }
+  function check(){
+    if(hold!==buffering||token!==epoch||clip!==video||!playing)return;
+    if(el.ended||(!el.seeking&&(el.readyState>=3||el.currentTime>hold.at+.001))){
+      stopBuffering();
+      if(hold.tries)message(job?'Recording resumed. Keep this tab visible.':'Playback resumed.');
+      invalidate();return;
+    }
+    if(++hold.tries>60){
+      stopBuffering();failPlayback('The video could not resume. Try frame-by-frame export or another source.');return;
+    }
+    if(hold.tries===5)message('Buffering video. The timeline will resume automatically.');
+    if(hold.tries===12||hold.tries===32){
+      try{
+        el.currentTime=hold.at;
+        el.play().catch(()=>{});
+      }catch{}
+    }
+    hold.timer=setTimeout(check,hold.tries<4?20:150);
+  }
+  hold.timer=setTimeout(check,20);
+}
+
 function pause(){
-  epoch++;switching=false;playing=false;starting=false;
+  stopBuffering();resetPreview();epoch++;switching=false;playing=false;starting=false;
   video?.el.pause();music?.el.pause();target?.clip?.el.pause();resetLevels();enable();
 }
 function failPlayback(reason){
@@ -2265,11 +2347,7 @@ function watchVideo(clip){
   }
   el.onseeked=()=>{if(video===clip&&moving())invalidate()};
   el.onended=()=>{if(video===clip&&playing&&!switching)advance()};
-  el.onwaiting=()=>{
-    if(video!==clip||!playing||el.seeking||el.ended||switching)return;
-    if(wantsMusic())music.el.pause();
-    if(job&&selected.end-el.currentTime>.12)finish('Video stalled. Lower the detail or export resolution.');
-  };
+  el.onwaiting=()=>bufferVideo(clip);
   el.onerror=()=>{if(video===clip&&playing)failPlayback('Video playback failed. Try another format.')};
 }
 function primeNext(){
@@ -2283,7 +2361,7 @@ async function advance(){
   if(!playing||switching)return;
   const next=clips[selectedIndex()+1];
   if(!next){complete();return}
-  const token=epoch;switching=true;enable();
+  stopBuffering();const token=epoch;switching=true;enable();
   try{
     stashClip();mountClip(next);position=next.at;
     if(video)await seekMedia(video.el,next.start);
@@ -2356,7 +2434,7 @@ function frame(now){
     if(now-lastIdle>38){idle(now/1000);lastIdle=now}
     return;
   }
-  if(loading||starting||switching||job?.stopped)return;
+  if(loading||starting||switching||buffering||job?.offline||job?.stopped)return;
   if(playing){
     const c=selected;
     position=video?c.at+Math.max(0,(video.el.currentTime-c.start)/c.rate):Math.max(c.at,(now-origin)/1000);
@@ -2371,7 +2449,8 @@ function frame(now){
     clock(position);
   }
   if(playing||dirty||paint){
-    try{draw(position)}catch(e){dirty=paint=false;failPlayback('Unable to read this frame. Try a different media format.')}
+    const before=performance.now();
+    try{draw(position);measurePreview(performance.now()-before,now)}catch(e){dirty=paint=false;failPlayback('Unable to read this frame. Try a different media format.')}
   }
 }
 
@@ -2414,6 +2493,391 @@ async function timePhoto(blob,seconds){
   const duration=new Uint8Array(11);duration.set([0x44,0x89,0x88]);
   new DataView(duration.buffer).setFloat64(3,seconds*1e9/tick);
   return new Blob([bytes.subarray(0,meta.end),duration,blob.slice(meta.end)],{type:blob.type});
+}
+
+// A seekable WebM. Keep encoded packets in bounded batches so packaging a
+// large project never requires a second contiguous copy of the video.
+function webmWriter(width,height,fps,duration,codec){
+  const bytes=(...a)=>Uint8Array.of(...a);
+  function uint(n){
+    const v=[];
+    do{v.unshift(n%256);n=Math.floor(n/256)}while(n>0);
+    return new Uint8Array(v);
+  }
+  function size(n){
+    let flag=128;
+    while(n>=flag-1)flag*=128;
+    return uint(flag+n);
+  }
+  function real(n){
+    const view=new DataView(new ArrayBuffer(8));view.setFloat64(0,n);return view.buffer;
+  }
+  function node(id,...parts){
+    const body=new Blob(parts.map(v=>typeof v==='number'?uint(v):v));
+    return new Blob([uint(id),size(body.size),body]);
+  }
+  const header=node(0x1a45dfa3,node(0x4286,1),node(0x42f7,1),node(0x42f2,4),
+    node(0x42f3,8),node(0x4282,'webm'),node(0x4287,4),node(0x4285,2));
+  const info=node(0x1549a966,node(0x2ad7b1,1000000),node(0x4d80,'Digital Creativity'),
+    node(0x5741,'Digital Creativity'),node(0x4489,real(duration*1000)));
+  const picture=node(0xae,node(0xd7,1),node(0x73c5,1),node(0x83,1),node(0x9c,0),
+    node(0x86,codec==='vp8'?'V_VP8':'V_VP9'),node(0x23e383,Math.round(1e9/fps)),
+    node(0xe0,node(0xb0,width),node(0xba,height)));
+  let opusHead=null,frames=0,audioPackets=0,audioSamples=0;
+  const clusters=[],pending=[];
+  function packet(time,track,key,chunk){
+    const payload=new Uint8Array(chunk.byteLength);chunk.copyTo(payload);
+    pending.push({time:Math.round(time),track,key,payload});
+  }
+  function videoOut(chunk){
+    packet(chunk.timestamp/1000,1,chunk.type==='key',chunk);frames++;
+  }
+  function audioOut(chunk,meta){
+    const config=meta?.decoderConfig?.description;
+    if(config&&config.byteLength>=19)opusHead=new Uint8Array(config).slice();
+    // Opus timestamps may begin below zero. Place the priming packet at
+    // zero and signal the codec delay in the track, exactly once.
+    packet(audioSamples/48,2,true,chunk);
+    audioSamples+=chunk.duration?Math.round(chunk.duration*.048):960;
+    audioPackets++;
+  }
+  function cluster(){
+    if(!pending.length)return;
+    pending.sort((a,b)=>a.time-b.time||a.track-b.track);
+    const start=pending[0].time,parts=[node(0xe7,start)];
+    let cue=null;
+    for(const {time,track,key,payload} of pending){
+      const dt=time-start;
+      if(dt>32767)throw Error('Too large a gap between encoded frames.');
+      if(track===1&&key&&cue===null)cue=time;
+      const block=bytes(128+track,dt>>8,dt&255,key?128:0);
+      parts.push(bytes(0xa3),size(4+payload.length),block,payload);
+    }
+    clusters.push({cue,blob:node(0x1f43b675,...parts)});
+    pending.length=0;
+  }
+  function finish(expected,sound){
+    cluster();
+    if(frames!==expected||sound&&!audioPackets)throw Error('The encoder did not return the complete sequence.');
+    const tracks=[picture];
+    if(sound){
+      const head=opusHead||bytes(79,112,117,115,72,101,97,100,1,2,56,1,128,187,0,0,0,0,0);
+      const delay=head[10]+256*head[11];
+      tracks.push(node(0xae,node(0xd7,2),node(0x73c5,2),node(0x83,2),node(0x9c,0),
+        node(0x86,'A_OPUS'),node(0x63a2,head),node(0x56aa,Math.round(delay*1e9/48000)),
+        node(0x56bb,80000000),node(0xe1,node(0xb5,real(48000)),node(0x9f,2))));
+    }
+    const table=node(0x1654ae6b,...tracks),cues=[];
+    let offset=info.size+table.size;
+    for(const c of clusters){
+      if(c.cue!==null)cues.push(node(0xbb,node(0xb3,c.cue),node(0xb7,node(0xf7,1),node(0xf1,offset))));
+      offset+=c.blob.size;
+    }
+    const segment=node(0x18538067,info,table,...clusters.map(c=>c.blob),node(0x1c53bb6b,...cues));
+    return new Blob([header,segment],{type:'video/webm'});
+  }
+  return {videoOut,audioOut,cluster,finish};
+}
+
+// Some browsers omit HTMLMediaElement.audioTracks. Inspect only container
+// track metadata. Unknown layouts still go through the native decoder.
+function definitelySilent(data){
+  const view=new DataView(data),end=data.byteLength;
+  if(end<12)return false;
+  try{
+    if(view.getUint32(0)===0x1a45dfa3){
+      function vint(i,id){
+        const first=view.getUint8(i),n=Math.clz32(first)-23;
+        if(n>8||id&&n>4)throw Error('Invalid EBML length');
+        let v=id?first:first&(255>>n);
+        for(let j=1;j<n;j++)v=v*256+view.getUint8(i+j);
+        return [v,i+n];
+      }
+      function* children(start,stop){
+        for(let i=start;i<stop;){
+          const [id,l]=vint(i,true),[n,p]=vint(l,false);
+          if(p>stop||n>stop-p&&id!==0x18538067)throw Error('Incomplete EBML');
+          i=Math.min(stop,p+n);
+          yield [id,p,i];
+        }
+      }
+      for(const [tag,s,e] of children(0,end))if(tag===0x18538067){
+        for(const [id,a,b] of children(s,e))if(id===0x1654ae6b){
+          let video=false;
+          for(const [kind,p,q] of children(a,b))if(kind===0xae){
+            let type=0;
+            for(const [key,x,y] of children(p,q))if(key===0x83&&y-x===1)type=view.getUint8(x);
+            if(!type||type===2)return false;
+            if(type===1)video=true;
+          }
+          return video;
+        }
+      }
+    }else if(view.getUint32(4)===0x66747970){
+      function* boxes(start,stop){
+        for(let i=start;i<stop;){
+          const size=view.getUint32(i),id=view.getUint32(i+4);
+          const n=size===1?Number(view.getBigUint64(i+8)):size||stop-i;
+          const p=i+(size===1?16:8);
+          i+=n;if(i<p||i>stop)throw Error('Incomplete MP4');
+          yield [id,p,i];
+        }
+      }
+      for(const [id,a,b] of boxes(0,end))if(id===0x6d6f6f76){
+        let video=false;
+        for(const [tag,s,e] of boxes(a,b))if(tag===0x7472616b){
+          let type=0;
+          for(const [key,x,y] of boxes(s,e))if(key===0x6d646961){
+            for(const [h,p,q] of boxes(x,y))if(h===0x68646c72&&p+12<=q)type=view.getUint32(p+8);
+          }
+          if(!type||type===0x736f756e)return false;
+          if(type===0x76696465)video=true;
+        }
+        return video;
+      }
+    }
+  }catch{return false}
+  return false;
+}
+
+// Export audio is a stereo 48 kHz sample clock. The edit boundaries in
+// this clock are shared by both channels and never depend on animation fps.
+class RealtimeRequired extends Error {}
+async function offlineTracks(j){
+  const decoded=new Map(),sources=new Set();
+  if(wantsMusic())sources.add(music.file);
+  if(wantsOriginal())for(const c of clips)if(c.movie&&!c.movie.silent)sources.add(c.file);
+  if(!sources.size)return decoded;
+  if(!window.OfflineAudioContext)throw new RealtimeRequired('Offline audio is unavailable.');
+  const decoder=new OfflineAudioContext(2,1,48000);
+  let used=0;
+  for(const file of sources){
+    j.check();
+    message('Preparing audio for '+file.name);
+    const duration=file===music?.file?music.duration:clips.find(c=>c.file===file).original;
+    // Avoid excessive allocation when a long recording needs many decoded tracks.
+    if(file.size>384*1024*1024||used+duration*48000*8>384*1024*1024)
+      throw new RealtimeRequired('The soundtrack is too large for offline mixing.');
+    let data;
+    try{
+      data=await file.arrayBuffer();j.check();
+      if(file!==music?.file&&definitelySilent(data))continue;
+      const buffer=await decoder.decodeAudioData(data);
+      const channels=[buffer.getChannelData(0),buffer.getChannelData(Math.min(1,buffer.numberOfChannels-1))];
+      used+=buffer.length*8;decoded.set(file,channels);
+    }catch(e){
+      j.check();
+      // Never silently drop an undecodable track. The media element may
+      // support a container or codec that decodeAudioData cannot read.
+      throw new RealtimeRequired('Browser playback is required for '+file.name+'.');
+    }
+  }
+  return decoded;
+}
+function soundMixer(decoded){
+  const hz=48000,last=Math.round(lengthSec*hz),both=$('sound').value==='both';
+  const volume=+$('volume').value/100;
+  const song=wantsMusic()?decoded.get(music.file):null;
+  const begin=Math.round(songRegion.start*hz),end=Math.round(songEnd()*hz),offset=Math.round(songRegion.offset*hz);
+  const cuts=clips.map(c=>({first:Math.round(c.at*hz),end:Math.round((c.at+span(c))*hz),
+    data:wantsOriginal()&&c.movie?decoded.get(c.file):null,source:c.start*hz,rate:c.rate}));
+  let ci=0,low=0,weight=0,peak=0,prev=0;
+  function read(first,frames){
+    const data=new Float32Array(2*frames);
+    for(let i=0;i<frames&&first+i<last;i++){
+      const k=first+i;
+      while(ci<cuts.length-1&&k>=cuts[ci].end)ci++;
+      const c=cuts[ci];
+      let left=0,right=0;
+      if(c.data&&k<c.end){
+        const pos=c.source+(k-c.first)*c.rate,n=Math.floor(pos),f=pos-n;
+        const [a,b]=c.data;
+        if(n>=0&&n<a.length){
+          const next=Math.min(n+1,a.length-1);
+          left=(a[n]*(1-f)+a[next]*f)*(both ? .8 : 1);
+          right=(b[n]*(1-f)+b[next]*f)*(both ? .8 : 1);
+        }
+      }
+      if(song&&k>=begin&&k<end){
+        const n=(k-begin+offset)%song[0].length;
+        left+=song[0][n]*(both ? .45 : 1);right+=song[1][n]*(both ? .45 : 1);
+      }
+      const mono=(left+right)*.5;
+      low+=.022*(mono-low);
+      weight=Math.max(weight,Math.abs(low));peak=Math.max(peak,Math.abs(mono-low));
+      data[2*i]=clamp(left*volume,-1,1);data[2*i+1]=clamp(right*volume,-1,1);
+    }
+    return data;
+  }
+  function react(t,dt){
+    if(!$('reactive').checked)return;
+    const strength=clamp(3*(weight+peak));
+    if($('beatSource').value==='grid')gridPulse(t);
+    else detectOnset(t,Math.max(0,strength-prev),strength,+$('sensitivity').value/100,dt);
+    energy.low+= (clamp(4*weight)-energy.low)*(1-Math.exp(-dt*20));
+    energy.high+=(clamp(4*peak)-energy.high)*(1-Math.exp(-dt*28));
+    prev=strength;weight=peak=0;
+  }
+  return {read,react,last};
+}
+
+
+// Accurate exports advance on the project clock, even when rendering is slow.
+const yieldEditor=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function videoSettings(width,height,fps,bitrate){
+  for(const codec of ['vp09.00.10.08','vp8']){
+    const config={codec,width,height,framerate:fps,bitrate,latencyMode:'realtime'};
+    try{if((await VideoEncoder.isConfigSupported(config)).supported)return config}catch{}
+  }
+  throw new RealtimeRequired('No supported frame encoder at this size.');
+}
+async function seekForExport(j,el,time){
+  for(let attempt=0;attempt<3;attempt++){
+    j.check();
+    if(el.readyState>=2&&!el.seeking&&Math.abs(el.currentTime-time)<.00005)return;
+    try{
+      await new Promise((resolve,reject)=>{
+        const timer=setTimeout(fail,attempt===0?4000:7000);
+        const signal=j.abort.signal;
+        function cleanup(){
+          clearTimeout(timer);
+          el.removeEventListener('seeked',ready);el.removeEventListener('loadeddata',ready);
+          el.removeEventListener('error',fail);signal.removeEventListener('abort',fail);
+        }
+        function ready(){if(!el.seeking&&el.readyState>=2){cleanup();resolve()}}
+        function fail(){cleanup();reject(Error('Frame unavailable'))}
+        el.addEventListener('seeked',ready);el.addEventListener('loadeddata',ready);
+        el.addEventListener('error',fail);signal.addEventListener('abort',fail);
+        try{el.currentTime=time;ready()}catch{fail()}
+      });
+      return;
+    }catch{
+      j.check();
+      if(attempt===2||el.error)throw Error('Could not decode a frame at '+time.toFixed(3)+' s. Try real-time export.');
+      message('Waiting for a video frame. Retrying without skipping it.');
+      el.pause();await yieldEditor();
+    }
+  }
+}
+async function drainEncoder(j,encoder){
+  let timer,cancel;
+  try{
+    await Promise.race([encoder.flush(),new Promise((_,fail)=>{
+      cancel=()=>fail(Error(j.error||'Export cancelled.'));
+      j.abort.signal.addEventListener('abort',cancel,{once:true});
+      timer=setTimeout(()=>fail(Error('Encoding timed out. Try a smaller export size.')),30000);
+    })]);
+  }finally{clearTimeout(timer);if(cancel)j.abort.signal.removeEventListener('abort',cancel)}
+  j.check();
+}
+async function renderSequence(j,scale,fps){
+  const w=W*scale,h=H*scale,total=Math.max(1,Math.ceil(lengthSec*fps-1e-8));
+  const vc=await videoSettings(w,h,fps,scale===3?48000000:scale===1.5?20000000:12000000);
+  j.check();
+  const tracks=await offlineTracks(j),sound=tracks.size>0;
+  const ac={codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:160000};
+  if(sound){
+    let ok=false;
+    try{ok=window.AudioEncoder&&window.AudioData&&(await AudioEncoder.isConfigSupported(ac)).supported}catch{}
+    if(!ok)throw new RealtimeRequired('Opus encoding is unavailable.');
+  }
+  j.check();
+  const mux=webmWriter(w,h,fps,lengthSec,vc.codec),mixer=soundMixer(tracks);
+  const error=e=>{j.error='Encoder stopped. Try real-time export or a lower resolution. '+e.message;j.abort.abort()};
+  const guard=fn=>(...args)=>{try{fn(...args)}catch(e){error(e)}};
+  j.v=new VideoEncoder({output:guard(mux.videoOut),error});j.v.configure(vc);
+  if(sound){j.a=new AudioEncoder({output:guard(mux.audioOut),error});j.a.configure(ac)}
+  outputSize(scale);
+  let audioAt=0,lastUI=-Infinity,lastTick=performance.now();
+  const stamp=i=>Math.round(i*1e6/fps);
+  for(let i=0;i<total;i++){
+    j.check();
+    const t=i/fps,next=clips[indexAt(t)];
+    const boundary=i%(fps*2)===0;
+    if(i&&boundary){
+      await drainEncoder(j,j.v);mux.cluster();
+    }
+    if(i===0||selected!==next){
+      mountClip(next);syncUI();renderTimeline();
+    }
+    position=t;
+    const waits=[];
+    if(moving())waits.push(seekForExport(j,video.el,sourceTimeAt(next,t)));
+    if(morphing()&&target.clip)waits.push(seekForExport(j,target.clip.el,targetAt(t)));
+    if(waits.length)await Promise.all(waits);
+    j.check();
+    if(moving())invalidate();
+    if(morphing()&&target.clip)target.mediaTime=target.clip.el.currentTime;
+    if(sound){
+      const until=Math.min(mixer.last,Math.round((i+1)*48000/fps));
+      while(audioAt<until){
+        const frames=Math.min(960,until-audioAt);
+        const block=new AudioData({format:'f32',numberOfFrames:frames,numberOfChannels:2,
+          sampleRate:48000,timestamp:Math.round(audioAt*1e6/48000),data:mixer.read(audioAt,frames)});
+        try{j.a.encode(block)}finally{block.close()}
+        audioAt+=frames;
+      }
+    }
+    mixer.react(t,1/fps);
+    draw(t);
+    if(!pixels||dirty)throw Error('The video frame was not ready. Try real-time export.');
+    const frame=new VideoFrame(canvas,{timestamp:stamp(i),duration:Math.max(1,Math.min(stamp(i+1),Math.round(lengthSec*1e6))-stamp(i))});
+    try{j.v.encode(frame,{keyFrame:boundary})}finally{frame.close()}
+    const now=performance.now();
+    if(now-lastUI>=180||i===total-1){
+      lastUI=now;clock(t);
+      const percent=Math.floor(100*(i+1)/total);
+      $('recText').textContent='Cancel '+percent+'%';
+      message('Rendering frame '+(i+1)+' of '+total+' at '+fps+' fps. Keep this tab visible.');
+    }
+    // Bound memory at 4K and let the browser service input, codecs and paint.
+    if(now-lastTick>24){await yieldEditor();lastTick=performance.now()}
+    const since=performance.now();
+    while(j.v.encodeQueueSize>(scale===3?2:5)||(j.a?.encodeQueueSize||0)>16){
+      j.check();if(performance.now()-since>30000)throw Error('Encoder stalled. Try a smaller export size.');
+      await new Promise(resolve=>setTimeout(resolve,5));
+    }
+  }
+  if(sound)await drainEncoder(j,j.a);
+  await drainEncoder(j,j.v);
+  return mux.finish(total,sound);
+}
+function saveExport(blob,scale){
+  if(downloadURL)URL.revokeObjectURL(downloadURL);
+  downloadURL=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=downloadURL;
+  a.download='digital-creativity-'+(W*scale)+'x'+(H*scale)+'.'+(/mp4/i.test(blob.type)?'mp4':'webm');
+  a.textContent='Download again';message('Export ready '+W*scale+' x '+H*scale+' / ');$('status').append(a);a.click();
+}
+async function exportSequence(){
+  if(busy()||!clips.length)return;
+  const fps=+$('exportMode').value;
+  if(document.hidden){message('Keep this tab visible to export.',true);return}
+  if(!fps||!accurateSupport)return start(0,true);
+  const scale=+$('resolution').value,restore=position;
+  pause();stashClip();pointer=null;drag=null;
+  const j=job={offline:true,abort:new AbortController(),check(){
+    if(j.abort.signal.aborted)throw Error(j.error||'Export cancelled.');
+  }};
+  enable();$('recText').textContent='Cancel';message('Preparing frame-by-frame export.');
+  let fallback='',result;
+  try{
+    result=await renderSequence(j,scale,fps);j.check();
+  }catch(e){
+    if(!j.abort.signal.aborted&&e instanceof RealtimeRequired&&liveSupport)fallback=e.message;
+    else j.error=j.error||e.message||'Unable to export this project.';
+  }finally{
+    j.abort.abort();
+    for(const encoder of [j.v,j.a])if(encoder&&encoder.state!=='closed')encoder.close();
+    job=null;outputSize(1);resetLevels();clearSubject();
+    chooseTime(restore);syncUI();renderTimeline();enable();
+  }
+  if(fallback){
+    if(document.hidden){message('Keep this tab visible to use real-time export.',true);return}
+    await start(0,true);
+    if(job)message(fallback+' Recording in real time. Keep this tab visible.');
+  }else if(j.error)message(j.error,j.error!=='Export cancelled.');
+  else saveExport(result,scale);
 }
 
 function beginRecording(){
@@ -2461,22 +2925,19 @@ function beginRecording(){
         try{blob=await timePhoto(blob,lengthSec)}catch{ /* Keep the original encoded stream. */ }
       }
       job=null;enable();
-      if(downloadURL)URL.revokeObjectURL(downloadURL);
-      downloadURL=URL.createObjectURL(blob);
-      const a=document.createElement('a');a.href=downloadURL;
-      a.download='digital-creativity-'+(W*scale)+'x'+(H*scale)+'.'+(/mp4/i.test(type)?'mp4':'webm');
-      a.textContent='Download again';message('Export ready · '+W*scale+' × '+H*scale+' · ');$('status').append(a);a.click();
+      saveExport(blob,scale);
     };
     rec.start(1000);job=j;paint=true;draw(0);
   }catch(e){stream?.getTracks().forEach(t=>t.stop());job=null;outputSize(1);throw e}
 }
 function finish(error=''){
   if(!job||job.stopped)return;
+  if(job.offline){job.error=error||'Export cancelled.';job.stopped=true;job.abort.abort();enable();return}
   job.stopped=true;job.error=error;pause();$('recText').textContent='Saving…';
   if(job.rec.state!=='inactive')job.rec.stop();
   if(!error){position=lengthSec;clock(position)}
 }
-$('record').onclick=()=>{if(job)finish('Export cancelled.');else if(supported)start(0,true)};
+$('record').onclick=()=>{if(job)finish('Export cancelled.');else if(supported)exportSequence()};
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)return;
   if(job)finish('Export interrupted. Keep this tab visible and try again.');
@@ -2613,7 +3074,7 @@ function putPointer(e){
   paint=true;
 }
 canvas.onpointerdown=e=>{
-  if(!hasSource()||loading||starting||job?.stopped||e.isPrimary===false)return;
+  if(!hasSource()||loading||starting||job?.offline||job?.stopped||e.isPrimary===false)return;
   if($('gesture').value!=='pan'&&!e.shiftKey){
     canvas.setPointerCapture(e.pointerId);touchId=e.pointerId;putPointer(e);return;
   }
@@ -2625,7 +3086,7 @@ canvas.onpointermove=e=>{
     const scale=W/canvas.getBoundingClientRect().width;
     panX=drag[3]+(e.clientX-drag[1])*scale;panY=drag[4]+(e.clientY-drag[2])*scale;invalidate();return;
   }
-  if(hasSource()&&!loading&&!starting&&!drag&&$('gesture').value!=='pan'&&!e.shiftKey&&
+  if(hasSource()&&!job?.offline&&!loading&&!starting&&!drag&&$('gesture').value!=='pan'&&!e.shiftKey&&
       (e.pointerType==='mouse'||e.pointerId===touchId))putPointer(e);
 };
 function liftPointer(e){
@@ -2792,7 +3253,7 @@ $('sound').onchange=()=>{
 
 // A project is an eight-byte header, UTF-8 JSON and the original files.
 // Blob slices keep large videos out of JSON. Split clips share one payload.
-const projectFields=['ratio','resolution','word','brightness','intensity','detail','threshold','contrast',
+const projectFields=['ratio','resolution','exportMode','autoPreview','word','brightness','intensity','detail','threshold','contrast',
   'invert','enhance','adaptive','lift','density','glow','gradient','flow','rampDir','startInk','endInk',
   'isolate','retain','soft','bgInk','dim','force','morphOn','morphMode','mix','mStart','mEnd','bend',
   'targetFit','reactive','beatSource','beatLook','tempo','offset','sensitivity','bass','scatter','spark',
@@ -2895,6 +3356,7 @@ async function openProject(file){
     backgroundFile=sceneImage?asset(data.background):null;backgroundImage=sceneImage;hasSceneImage=!!sceneImage;
     $('sceneName').textContent=backgroundFile?.name||'Images fill the frame.';
     $('offset').max=1500;setFields(projectFields,data.fields);
+    if(!accurateSupport)$('exportMode').value='0';else if(!liveSupport&&!+$('exportMode').value)$('exportMode').value='30';
     $('offset').max=Math.floor(60000/+$('tempo').value/5)*5;rangeUI('offset');
     if(!music&&['music','both'].includes($('sound').value))$('sound').value=anyVideo()?'video':'off';
     if(!anyVideo()&&wantsOriginal())$('sound').value=wantsMusic()?'music':'off';
@@ -2935,7 +3397,7 @@ window.addEventListener('dragover',e=>{e.preventDefault();if(!busy())$('stage').
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('stage').classList.remove('dragging')});
 window.addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('dragging');const files=Array.from(e.dataTransfer.files);if(files.length>1)importClips(files);else load(files[0])});
 sizeProject();syncMorphControls();gestureUI();updateRamp();updatePortrait();updateLight();setAlphabet();defaultEffects();wrap();syncUI();clock(0);idle(0);
-if(!supported)message('Recording requires a browser with MediaRecorder and canvas capture.',true);
+if(!supported)message('Export requires WebCodecs or MediaRecorder with canvas capture.',true);
 requestAnimationFrame(frame);
 </script>
 </body>
